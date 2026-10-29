@@ -3,6 +3,9 @@
 class Reporting::Conversation < ApplicationRecord
   self.table_name = "reporting_conversations"
 
+  ANALYSIS_DOMAINS = %w[financial career].freeze
+  CAREER_CONTEXT_KEYS = %w[profile notes documents tasks meetings].freeze
+
   belongs_to :account
   belongs_to :account_membership
   has_many :turns, class_name: "Reporting::Turn", dependent: :destroy
