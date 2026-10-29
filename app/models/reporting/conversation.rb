@@ -19,6 +19,11 @@ class Reporting::Conversation < ApplicationRecord
 
   scope :recent_first, -> { order(updated_at: :desc) }
 
+  def career?
+    analysis_domain == "career"
+  end
+
+
   def analysis_instructions
     return financial_instructions if financial?
 
