@@ -60,7 +60,7 @@ class Financial::PlannedTransactionsController < ApplicationController
   end
 
   def skip
-    if @planned_transaction.pending? && @planned_transaction.skip
+    if @planned_transaction.skip
       redirect_back fallback_location: root_path, notice: "Planned transaction dismissed"
     else
       redirect_back fallback_location: root_path, alert: "Only pending planned transactions can be dismissed"
