@@ -67,6 +67,23 @@ class Financial::PlannedTransactionTest < ActiveSupport::TestCase
     Current.account = nil
   end
 
+  test "only restores skipped transactions from open plans" do
+    transaction = Financial::PlannedTransaction.find(planned_expenses(:forecast_first_expense).id)
+    assert_not transaction.undo_skip
+
+    assert transaction.skip
+    %w[cancelled closed].each do |status|
+      transaction.plan.update!(lifecycle_status: status)
+      assert_not transaction.undo_skip
+      assert transaction.reload.skipped?
+    end
+
+    transaction.plan.update!(lifecycle_status: "active")
+    assert transaction.undo_skip
+    assert_not transaction.undo_skip
+    assert transaction.reload.pending?
+  end
+
   test "derives payment timing from preserved due and actual dates" do
     account = Account.create!(name: "Timing Tenant")
     category = Category.create!(account:, name: "Bills")
