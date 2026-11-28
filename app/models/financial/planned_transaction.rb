@@ -34,7 +34,9 @@ class Financial::PlannedTransaction < PlannedExpense
   end
 
   def skip
-    pending? && update(execution_status: SKIPPED_EXECUTION_STATUS)
+    with_lock do
+      pending? && update(execution_status: SKIPPED_EXECUTION_STATUS)
+    end
   end
 
   def undo_skip
