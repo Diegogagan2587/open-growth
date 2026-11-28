@@ -427,6 +427,74 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_select "tbody", text: /Paid 2026-07-16.*Late/m
   end
 
+  test "undoes a skipped transaction and makes it editable, movable, and applicable again" do
+    plan = @plan.becomes(Financial::Plan)
+    asset = Financial::Asset.create!(account: @account, name: "Bill checking", account_type: "checking", status: "active", opening_balance: 500)
+    transaction = plan.planned_transactions.create!(
+      account: @account, category: categories(:one), financial_account: asset, description: "Skipped bill",
+      amount: 25, due_date: plan.planned_for, status: "pending_to_pay"
+    )
+    referer = finance_plan_url(plan, order: "custom")
+    headers = { "HTTP_REFERER" => referer }
+
+    patch skip_finance_planned_transaction_path(transaction), headers: headers
+    assert_equal "skipped", transaction.reload.execution_status
+    assert_equal 0.to_d, Financial::Plan::Projection.for(plan).planned_consumption
+
+    assert_no_difference("Financial::Entry.count") do
+      patch undo_skip_finance_planned_transaction_path(transaction), headers: headers
+    end
+    assert_response :see_other
+    assert_redirected_to referer
+    assert transaction.reload.pending?
+    assert_equal 25.to_d, Financial::Plan::Projection.for(plan).planned_consumption
+    assert_equal plan.planned_for, transaction.due_date
+    assert_equal 1, transaction.position
+
+    patch finance_plan_planned_transaction_path(plan, transaction), params: { planned_transaction: { description: "Updated bill" } }
+    assert_equal "Updated bill", transaction.reload.description
+
+    patch move_finance_planned_transaction_path(transaction), params: { target_plan_id: income_events(:one).id }, headers: headers
+    assert_equal income_events(:one).id, transaction.reload.income_event_id
+
+    assert_difference("Financial::Entry.count", 1) do
+      patch apply_finance_planned_transaction_path(transaction), headers: headers
+    end
+    assert_equal "applied", transaction.reload.execution_status
+  end
+
+  test "restores a previously skipped unassigned transaction from its list" do
+    transaction = Financial::PlannedTransaction.create!(
+      account: @account, category: categories(:one), description: "Unassigned bill",
+      amount: 25, execution_status: "skipped", status: "pending_to_pay"
+    )
+    undo_path = undo_skip_finance_planned_transaction_path(transaction)
+
+    get finance_planned_transactions_path
+    assert_select "form[action='#{undo_path}'] button", text: "Undo skip"
+
+    patch undo_path
+    assert_redirected_to finance_planned_transactions_path
+    assert transaction.reload.pending?
+
+    follow_redirect!
+    assert_select "form[action='#{undo_path}']", count: 0
+    assert_select "form[action='#{move_finance_planned_transaction_path(transaction)}'] button", text: "Assign"
+  end
+
+  test "cannot undo a skipped transaction from another account" do
+    account = accounts(:two)
+    transaction = Financial::PlannedTransaction.create!(
+      account:, category: Category.create!(account:, name: "Bills"), description: "Other household bill",
+      amount: 25, execution_status: "skipped", status: "pending_to_pay"
+    )
+
+    patch undo_skip_finance_planned_transaction_path(transaction)
+
+    assert_response :not_found
+    assert transaction.reload.skipped?
+  end
+
   test "corrects an applied liability payment commitment without changing its actual entry" do
     asset = Financial::Asset.create!(account: @account, name: "Commitment checking", account_type: "checking", status: "active", opening_balance: 500)
     liability = Financial::Liability.create!(account: @account, name: "Commitment card", liability_type: "credit_card", status: "active", opening_balance: 125)

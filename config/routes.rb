@@ -66,6 +66,7 @@ Rails.application.routes.draw do
         patch :apply
         patch :move
         patch :skip
+        patch :undo_skip
       end
     end
     resources :loans, controller: "/financial/loans" do

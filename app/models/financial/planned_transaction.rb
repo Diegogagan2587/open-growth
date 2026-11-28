@@ -29,8 +29,30 @@ class Financial::PlannedTransaction < PlannedExpense
     execution_status == "pending"
   end
 
+  def skipped?
+    execution_status == SKIPPED_EXECUTION_STATUS
+  end
+
   def skip
-    pending? && update(execution_status: SKIPPED_EXECUTION_STATUS)
+    with_lock do
+      pending? && update(execution_status: SKIPPED_EXECUTION_STATUS)
+    end
+  end
+
+  def undo_skip
+    with_lock do
+      if !skipped? || financial_entry.present?
+        errors.add(:base, "Only skipped planned transactions without an actual entry can be restored")
+        next false
+      end
+
+      if plan&.lifecycle_status.in?(%w[closed cancelled])
+        errors.add(:base, "Skipped transactions cannot be restored in a closed or cancelled plan")
+        next false
+      end
+
+      update(execution_status: "pending")
+    end
   end
 
   def reduces_plan_balance?
