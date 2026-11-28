@@ -1,6 +1,6 @@
 class Financial::PlannedTransactionsController < ApplicationController
   before_action :set_plan, only: [ :index, :create ]
-  before_action :set_planned_transaction, only: [ :update, :destroy, :apply, :move, :skip ]
+  before_action :set_planned_transaction, only: [ :update, :destroy, :apply, :move, :skip, :undo_skip ]
 
   def index
     @planned_transactions = @plan ? @plan.planned_transactions.by_position : Financial::PlannedTransaction.for_account(Current.account).unassigned.order(:planned_for, :created_at)
@@ -65,6 +65,15 @@ class Financial::PlannedTransactionsController < ApplicationController
     else
       redirect_back fallback_location: root_path, alert: "Only pending planned transactions can be dismissed"
     end
+  end
+
+  def undo_skip
+    restored = @planned_transaction.undo_skip
+    plan = @planned_transaction.plan
+    redirect_back fallback_location: plan ? finance_plan_path(plan) : finance_planned_transactions_path,
+      allow_other_host: false, status: :see_other,
+      notice: ("Planned transaction restored to pending" if restored),
+      alert: (@planned_transaction.errors.full_messages.to_sentence unless restored)
   end
 
   private
