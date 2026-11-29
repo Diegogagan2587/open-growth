@@ -104,7 +104,7 @@ class Finance::PendingExpectationsControllerTest < ActionDispatch::IntegrationTe
   private
 
   def funding_source(description:, date:, destination:)
-    Financial::FundingSource.create!(
+    Financial::Plan::FundingSource.create!(
       account: @account,
       financial_plan: @plan,
       description: description,

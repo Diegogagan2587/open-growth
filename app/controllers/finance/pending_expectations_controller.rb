@@ -17,7 +17,7 @@ class Finance::PendingExpectationsController < ApplicationController
   private
 
   def funding_sources
-    scope = Financial::FundingSource.where(account: Current.account)
+    scope = Financial::Plan::FundingSource.where(account: Current.account)
       .joins(:financial_plan)
       .left_joins(:receipt_entry)
       .where(resolution: "pending", financial_entries: { id: nil })
@@ -59,7 +59,7 @@ class Finance::PendingExpectationsController < ApplicationController
   end
 
   def expectation_for(record)
-    if record.is_a?(Financial::FundingSource)
+    if record.is_a?(Financial::Plan::FundingSource)
       {
         record: record,
         date: record.expected_date,

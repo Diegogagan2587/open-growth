@@ -316,7 +316,7 @@ class Financial::LoansControllerTest < ActionDispatch::IntegrationTest
     end
     assert_select "a[href='#{disbursement_finance_loan_path(loan)}'][data-turbo-confirm*='actual payout, fee charge, and borrowed funding source']"
 
-    assert_no_difference("Financial::FundingSource.count") do
+    assert_no_difference("Financial::Plan::FundingSource.count") do
       delete disbursement_finance_loan_path(loan)
     end
     assert_match(/undo installment payments/i, flash[:alert])
@@ -340,7 +340,7 @@ class Financial::LoansControllerTest < ActionDispatch::IntegrationTest
     delete finance_loan_installment_plan_path(loan, installment)
 
     assert_difference("Financial::Entry.count", -1) do
-      assert_difference("Financial::FundingSource.count", -1) do
+      assert_difference("Financial::Plan::FundingSource.count", -1) do
         delete disbursement_finance_loan_path(loan)
       end
     end

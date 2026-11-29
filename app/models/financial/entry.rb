@@ -14,7 +14,7 @@ class Financial::Entry < ApplicationRecord
   belongs_to :planned_expense, optional: true
   belongs_to :expense, optional: true
   belongs_to :income_event, optional: true
-  belongs_to :funding_source, class_name: "Financial::FundingSource", optional: true, inverse_of: :receipt_entry
+  belongs_to :funding_source, class_name: "Financial::Plan::FundingSource", optional: true, inverse_of: :receipt_entry
   belongs_to :financial_loan, class_name: "Financial::Loan", optional: true, inverse_of: :entries
 
   before_validation :set_account, on: :create

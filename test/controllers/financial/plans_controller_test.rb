@@ -336,7 +336,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action='#{finance_plans_path}'][method='post']"
 
-    assert_difference([ "Financial::Plan.count", "Financial::FundingSource.count" ], 1) do
+    assert_difference([ "Financial::Plan.count", "Financial::Plan::FundingSource.count" ], 1) do
       post finance_plans_path, params: {
         financial_plan: {
           name: "August household plan",
@@ -363,7 +363,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
   test "adds and receives funding without changing its expected values" do
     asset = Financial::Asset.create!(account: @account, name: "Receipt checking", account_type: "checking", status: "active", opening_balance: 0)
 
-    assert_difference("Financial::FundingSource.count", 1) do
+    assert_difference("Financial::Plan::FundingSource.count", 1) do
       post finance_plan_funding_sources_path(@plan), params: {
         funding_source: {
           description: "Freelance payment",
@@ -375,7 +375,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    source = Financial::FundingSource.order(:id).last
+    source = Financial::Plan::FundingSource.order(:id).last
     assert_redirected_to finance_plan_path(@plan)
 
     assert_difference("Financial::Entry.count", 1) do

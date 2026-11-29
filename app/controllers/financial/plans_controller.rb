@@ -30,7 +30,7 @@ class Financial::PlansController < ApplicationController
   def new
     budget_period = BudgetPeriod.for_account(Current.account).find_by(id: params[:budget_period_id])
     @plan = Financial::Plan.new(planned_for: Date.current, lifecycle_status: "draft", budget_period: budget_period)
-    @funding_source = Financial::FundingSource.new(expected_date: Date.current, kind: "income")
+    @funding_source = Financial::Plan::FundingSource.new(expected_date: Date.current, kind: "income")
   end
 
   def create

@@ -1,4 +1,4 @@
-class Financial::FundingSource < ApplicationRecord
+class Financial::Plan::FundingSource < ApplicationRecord
   self.table_name = "financial_funding_sources"
 
   KINDS = %w[income borrowed refund gift sale deposit other].freeze
