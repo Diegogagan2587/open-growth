@@ -32,7 +32,8 @@ export default class extends Controller {
     let visibleCount = 0
 
     this.optionTargets.forEach((option) => {
-      const visible = this.normalize(option.dataset.label).includes(query)
+      const searchText = [option.dataset.label, option.dataset.detail].filter(Boolean).join(" ")
+      const visible = this.normalize(searchText).includes(query)
       option.classList.toggle("hidden", !visible)
       if (visible) visibleCount += 1
     })
