@@ -48,7 +48,7 @@ module Financial
     end
 
     def financial_account_params
-      params.require(:financial_account).permit(:name, :account_type, :status, :opening_balance, :notes)
+      params.require(:financial_account).permit(:name, :account_type, :status, :opening_balance, :notes, :card_endings_text)
     end
   end
 end
