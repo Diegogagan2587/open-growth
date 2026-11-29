@@ -65,7 +65,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     loan = Financial::Loan.create!(account: @account, name: "Linked loan", principal_amount: 500, lifecycle_status: "simulated")
     plan.funding_sources.create!(account: @account, financial_loan: loan, description: "Loan funding", expected_amount: 500, expected_date: plan.planned_for, expected_destination_asset: asset, kind: "borrowed")
     income = plan.funding_sources.create!(account: @account, description: "Income funding", expected_amount: 100, expected_date: plan.planned_for, expected_destination_asset: asset, kind: "income")
-    receipt = Financial::FundingSources::ReceiveService.call(funding_source: income).entry
+    receipt = Financial::Plan::FundingSource::Receive.call(funding_source: income).entry
 
     get finance_plan_path(plan)
 
@@ -79,7 +79,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     closed_plan = Financial::Plan.create!(account: @account, name: "Closed plan", planned_for: Date.new(2026, 9, 1), expected_amount: 1, lifecycle_status: "closed")
     asset = Financial::Asset.create!(account: @account, name: "Move funding checking", account_type: "checking", status: "active", opening_balance: 0)
     source = source_plan.funding_sources.create!(account: @account, description: "Movable income", expected_amount: 125, expected_date: source_plan.planned_for, expected_destination_asset: asset, kind: "income")
-    receipt = Financial::FundingSources::ReceiveService.call(funding_source: source, amount: 120, entry_date: Date.new(2026, 7, 16)).entry
+    receipt = Financial::Plan::FundingSource::Receive.call(funding_source: source, amount: 120, entry_date: Date.new(2026, 7, 16)).entry
     receipt_attributes = receipt.attributes
 
     get finance_plan_path(source_plan)

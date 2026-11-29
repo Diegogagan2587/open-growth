@@ -28,7 +28,7 @@ class Financial::FundingSourcesController < ApplicationController
   end
 
   def receive
-    result = Financial::FundingSources::ReceiveService.call(
+    result = Financial::Plan::FundingSource::Receive.call(
       funding_source: @funding_source,
       amount: params.dig(:funding_source, :amount),
       entry_date: params.dig(:funding_source, :entry_date),
