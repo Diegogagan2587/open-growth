@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["wrapper", "sidebar", "content", "panel", "backdrop", "trigger"]
+  static targets = ["wrapper", "sidebar", "content", "panel", "backdrop", "trigger", "areaMenu"]
   static values = {
     state: String,
   }
@@ -26,6 +26,44 @@ export default class extends Controller {
     document.removeEventListener("turbo:before-visit", this.boundCloseOnTurbo)
   }
 
+  showAllAreas(event) {
+    this.switchAreaMenu(event, "areas", "[aria-current]")
+  }
+
+  restoreArea(event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+    event.preventDefault()
+    this.switchAreaMenu(event, "context", "button")
+  }
+
+  switchAreaMenu(event, name, focusSelector) {
+    this.areaMenuTargets.forEach((menu) => {
+      menu.querySelectorAll("[data-sidebar-menu]").forEach((view) => {
+        view.hidden = view.dataset.sidebarMenu !== name
+      })
+    })
+    const menu = event.currentTarget.closest("[data-sidebar-target='areaMenu']")
+    menu.querySelector(`[data-sidebar-menu="${name}"] ${focusSelector}`)?.focus()
+  }
+
+  resetAreaMenus() {
+    this.areaMenuTargets.forEach((menu) => {
+      const context = menu.querySelector("[data-sidebar-menu='context']")
+      if (!context) return
+
+      context.hidden = false
+      menu.querySelector("[data-sidebar-menu='areas']").hidden = true
+    })
+  }
+
+  expandForUserMenu(event) {
+    if (!this.isDesktop() || this.desktopExpanded) return
+
+    this.toggleDesktop()
+    if (event.currentTarget.parentElement.open) event.preventDefault()
+  }
+
   initialDesktopExpanded() {
     return this.hasStateValue ? this.stateValue !== "collapsed" : true
   }
@@ -47,18 +85,27 @@ export default class extends Controller {
       return
     }
 
-    this.openMobile = !this.openMobile
-    this.updatePanelState()
+    if (this.openMobile) {
+      this.close()
+    } else {
+      this.open()
+    }
   }
 
   open() {
     this.openMobile = true
     this.updatePanelState()
+    this.panelTarget.querySelector("[data-sidebar-menu]:not([hidden]) :is(button, a)")?.focus({ preventScroll: true })
   }
 
   close() {
+    const focusInDrawer = this.openMobile && this.panelTarget.contains(document.activeElement)
     this.openMobile = false
     this.updatePanelState()
+
+    if (focusInDrawer) {
+      this.triggerTargets.find((trigger) => trigger.dataset.triggerVariant === "menu")?.focus()
+    }
   }
 
   toggleDesktop() {
@@ -114,15 +161,15 @@ export default class extends Controller {
       this.contentTarget.style.paddingLeft = this.desktopExpanded ? "var(--sidebar-width)" : "var(--sidebar-width-icon)"
     }
 
-    this.setTriggerExpanded(this.desktopExpanded)
-
     this.openMobile = false
     this.updatePanelState()
+    this.setTriggerExpanded("collapse", this.desktopExpanded)
   }
 
   updatePanelState() {
     if (!this.hasPanelTarget) return
 
+    this.panelTarget.inert = !this.openMobile
     if (this.openMobile) {
       if (this.hasBackdropTarget) {
         this.backdropTarget.classList.remove("hidden")
@@ -130,7 +177,7 @@ export default class extends Controller {
       }
       this.panelTarget.classList.remove("-translate-x-full")
       this.panelTarget.classList.add("translate-x-0")
-      this.setTriggerExpanded(true)
+      this.setTriggerExpanded("menu", true)
       document.body.style.overflow = "hidden"
     } else {
       if (this.hasBackdropTarget) {
@@ -139,17 +186,14 @@ export default class extends Controller {
       }
       this.panelTarget.classList.remove("translate-x-0")
       this.panelTarget.classList.add("-translate-x-full")
-      this.setTriggerExpanded(false)
+      this.setTriggerExpanded("menu", false)
       document.body.style.overflow = ""
     }
   }
 
-  setTriggerExpanded(expanded) {
-    if (!this.hasTriggerTarget) return
-
-    this.triggerTargets.forEach((trigger) => {
-      trigger.setAttribute("aria-expanded", expanded ? "true" : "false")
-    })
+  setTriggerExpanded(variant, expanded) {
+    const trigger = this.triggerTargets.find((item) => item.dataset.triggerVariant === variant)
+    trigger?.setAttribute("aria-expanded", String(expanded))
   }
 
   handleResize() {
