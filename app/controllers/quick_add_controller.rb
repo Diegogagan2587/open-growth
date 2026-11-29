@@ -2,7 +2,13 @@
 
 class QuickAddController < ApplicationController
   def financial
-    render :financial, layout: false
+    render :financial, layout: false, locals: { card_search: false }
+  end
+
+  def financial_online
+    # Keep card metadata out of the service worker's cached financial modal.
+    no_store
+    render :financial, layout: false, locals: { card_search: true }
   end
 
   def create_income

@@ -14,12 +14,23 @@ class Financial::Account < ApplicationRecord
   scope :liabilities, -> { where(account_group: "liability") }
   scope :active, -> { where(status: "active") }
   before_validation :set_account, on: :create
+  normalizes :card_endings, with: ->(values) { values.uniq }
   validates :name, presence: true, uniqueness: { scope: [ :account_id, :account_group ] }
   validates :account_group, presence: true, inclusion: { in: ACCOUNT_GROUPS }
   validates :account_type, presence: true, inclusion: { in: ACCOUNT_TYPES }
   validates :status, presence: true, inclusion: { in: STATUSES }
   validates :opening_balance, numericality: true
   validates :credit_limit, numericality: { greater_than: 0 }, allow_nil: true
+  validate :validate_card_endings
+
+  def card_endings_text
+    card_endings&.join(", ")
+  end
+
+  def card_endings_text=(value)
+    self.card_endings = value.blank? ? [] : value.to_s.split(",", -1).map(&:strip)
+  end
+
   def asset?
     account_group == "asset"
   end
@@ -57,6 +68,12 @@ class Financial::Account < ApplicationRecord
   end
 
   private
+
+  def validate_card_endings
+    return if card_endings&.all? { |ending| /\A[0-9]{4}\z/.match?(ending) }
+
+    errors.add(:card_endings_text, :card_endings_text)
+  end
 
   def set_account
     self.account ||= Current.account if Current.account

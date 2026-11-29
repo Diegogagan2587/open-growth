@@ -2,6 +2,10 @@
 en:
   hello: "Hello world"
 
+  financial_accounts:
+    card_endings_label: "Card endings (optional)"
+    card_endings_hint: "Enter the last 4 digits of each card, separated by commas."
+
   quick_add:
     open_actions: "Open quick actions"
     mobile_actions:
@@ -60,6 +64,7 @@ en:
       description_placeholder: "What was it for?"
       account: "From account"
       select_account: "Choose account"
+      search_account: "Name or last 4"
       category: "Category"
       select_category: "Choose category"
       date: "Date"
@@ -861,6 +866,9 @@ en:
       reset_link: "this password reset page"
 
   activerecord:
+    errors:
+      messages:
+        card_endings_text: "must be four digits per card, separated by commas"
     models:
       account: "Account"
       budget_period: "Budget period"
@@ -873,6 +881,8 @@ en:
       inventory_item: "Inventory item"
       user: "User"
     attributes:
+      financial/account:
+        card_endings_text: "Card endings"
       user:
         name: "Name"
         email_address: "Email address"

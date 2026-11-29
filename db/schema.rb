@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_21_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -271,6 +271,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_21_000000) do
     t.decimal "credit_limit", precision: 12, scale: 2
     t.datetime "archived_at"
     t.bigint "legacy_liability_id"
+    t.string "card_endings", default: [], null: false, array: true
     t.index ["account_id", "account_group", "name"], name: "index_financial_accounts_on_group_and_name", unique: true
     t.index ["account_id"], name: "index_financial_accounts_on_account_id"
     t.index ["legacy_liability_id"], name: "index_financial_accounts_on_legacy_liability_id", unique: true, where: "(legacy_liability_id IS NOT NULL)"

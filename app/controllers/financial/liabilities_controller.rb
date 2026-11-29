@@ -93,7 +93,7 @@ module Financial
     end
 
     def financial_liability_params
-      params.expect(financial_liability: [ :name, :liability_type, :status, :opening_balance, :credit_limit, :notes ])
+      params.expect(financial_liability: [ :name, :liability_type, :status, :opening_balance, :credit_limit, :notes, :card_endings_text ])
     end
 
     def charge_params

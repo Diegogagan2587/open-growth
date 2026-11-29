@@ -41,7 +41,9 @@ class Ui::SelectComponent < ViewComponent::Base
   end
 
   def searchable_options
-    @options.map { |label, value| { label: label.to_s, value: value.to_s } }
+    @options.map do |label, value, attributes|
+      { label: label.to_s, value: value.to_s, detail: attributes&.dig(:data, :detail) }
+    end
   end
 
   def selected_label

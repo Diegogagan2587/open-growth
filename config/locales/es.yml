@@ -2,6 +2,10 @@
 es:
   hello: "Hola mundo"
 
+  financial_accounts:
+    card_endings_label: "Terminaciones de tarjetas (opcional)"
+    card_endings_hint: "Ingresa los últimos 4 dígitos de cada tarjeta, separados por comas."
+
   quick_add:
     open_actions: "Abrir acciones rápidas"
     mobile_actions:
@@ -60,6 +64,7 @@ es:
       description_placeholder: "¿En qué fue?"
       account: "Desde la cuenta"
       select_account: "Elige una cuenta"
+      search_account: "Nombre o últimos 4"
       category: "Categoría"
       select_category: "Elige una categoría"
       date: "Fecha"
@@ -865,6 +870,7 @@ es:
     errors:
       messages:
         record_invalid: "La validación falló: %{errors}"
+        card_endings_text: "deben tener cuatro dígitos por tarjeta y estar separadas por comas"
     models:
       account: "Cuenta"
       budget_period: "Periodo presupuestario"
@@ -877,6 +883,8 @@ es:
       inventory_item: "Artículo de inventario"
       user: "Usuario"
     attributes:
+      financial/account:
+        card_endings_text: "Las terminaciones de tarjetas"
       user:
         name: "Nombre"
         email_address: "Correo electrónico"

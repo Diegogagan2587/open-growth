@@ -225,6 +225,7 @@ Rails.application.routes.draw do
 
   # Quick-add routes (quick UI modals)
   get "/quick-add/financial", to: "quick_add#financial", as: :quick_add_financial
+  get "/quick-add/financial/online", to: "quick_add#financial_online", as: :quick_add_financial_online
   post "/quick-add/income", to: "quick_add#create_income", as: :quick_add_create_income
   post "/quick-add/expense", to: "quick_add#create_expense", as: :quick_add_create_expense
   post "/quick-add/transfer", to: "quick_add#create_transfer", as: :quick_add_create_transfer

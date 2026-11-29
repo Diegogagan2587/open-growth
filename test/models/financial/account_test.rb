@@ -95,4 +95,18 @@ class Financial::AssetTest < ActiveSupport::TestCase
     assert_equal [ asset ], @account.financial_accounts.assets.to_a
     assert_equal [ liability ], @account.financial_accounts.liabilities.to_a
   end
+
+  test "card endings accept multiple four-digit values and can be cleared" do
+    asset = Financial::Asset.create!(name: "Debit card", account_type: "debit", status: "active", opening_balance: 0, card_endings_text: "0123, 9876, 0123")
+    assert_equal [ "0123", "9876" ], asset.reload.card_endings
+
+    [ "123", "01234", "012x", "0123, 4111111111111111", "0123,,9876" ].each do |value|
+      assert_not asset.update(card_endings_text: value)
+      assert asset.errors[:card_endings_text].present?
+      assert_equal [ "0123", "9876" ], asset.reload.card_endings
+    end
+
+    asset.update!(card_endings_text: "")
+    assert_empty asset.reload.card_endings
+  end
 end

@@ -93,7 +93,7 @@ export default class extends Controller {
 
   openFinancial(event) {
     if (event) event.preventDefault()
-    this.loadModal("/quick-add/financial")
+    this.loadModal(event?.currentTarget.href || "/quick-add/financial/online", "/quick-add/financial")
   }
 
   openTasks(event) {
@@ -116,11 +116,18 @@ export default class extends Controller {
     details.classList.toggle("hidden", !expanded)
   }
 
-  loadModal(url) {
+  loadModal(url, offlineUrl) {
     this.modalOpenValue = true
-    fetch(url, {
-      headers: { "Accept": "text/html" }
+    const options = { headers: { "Accept": "text/html" } }
+    const response = fetch(url, options).then(result => {
+      if (result.ok && offlineUrl && navigator.serviceWorker?.controller) {
+        // Refresh the offline shell for the current account without storing card endings.
+        fetch(offlineUrl, options).catch(() => {})
+      }
+      return result
     })
+    const modalResponse = offlineUrl ? response.catch(() => fetch(offlineUrl, options)) : response
+    modalResponse
       .then(r => r.text())
       .then(html => {
         const modalContainer = document.getElementById("quick-add-modal-container") || this.createModalContainer()
