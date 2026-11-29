@@ -118,7 +118,7 @@ class IncomeEventsController < ApplicationController
           end
           disbursement.entry.update!(funding_source: source) if disbursement.entry.funding_source_id.blank?
         else
-          result = Financial::FundingSources::ReceiveService.call(
+          result = Financial::Plan::FundingSource::Receive.call(
             funding_source: source,
             amount: receive_params[:received_amount],
             entry_date: receive_params[:received_date]

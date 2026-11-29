@@ -65,7 +65,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     loan = Financial::Loan.create!(account: @account, name: "Linked loan", principal_amount: 500, lifecycle_status: "simulated")
     plan.funding_sources.create!(account: @account, financial_loan: loan, description: "Loan funding", expected_amount: 500, expected_date: plan.planned_for, expected_destination_asset: asset, kind: "borrowed")
     income = plan.funding_sources.create!(account: @account, description: "Income funding", expected_amount: 100, expected_date: plan.planned_for, expected_destination_asset: asset, kind: "income")
-    receipt = Financial::FundingSources::ReceiveService.call(funding_source: income).entry
+    receipt = Financial::Plan::FundingSource::Receive.call(funding_source: income).entry
 
     get finance_plan_path(plan)
 
@@ -79,7 +79,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     closed_plan = Financial::Plan.create!(account: @account, name: "Closed plan", planned_for: Date.new(2026, 9, 1), expected_amount: 1, lifecycle_status: "closed")
     asset = Financial::Asset.create!(account: @account, name: "Move funding checking", account_type: "checking", status: "active", opening_balance: 0)
     source = source_plan.funding_sources.create!(account: @account, description: "Movable income", expected_amount: 125, expected_date: source_plan.planned_for, expected_destination_asset: asset, kind: "income")
-    receipt = Financial::FundingSources::ReceiveService.call(funding_source: source, amount: 120, entry_date: Date.new(2026, 7, 16)).entry
+    receipt = Financial::Plan::FundingSource::Receive.call(funding_source: source, amount: 120, entry_date: Date.new(2026, 7, 16)).entry
     receipt_attributes = receipt.attributes
 
     get finance_plan_path(source_plan)
@@ -336,7 +336,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action='#{finance_plans_path}'][method='post']"
 
-    assert_difference([ "Financial::Plan.count", "Financial::FundingSource.count" ], 1) do
+    assert_difference([ "Financial::Plan.count", "Financial::Plan::FundingSource.count" ], 1) do
       post finance_plans_path, params: {
         financial_plan: {
           name: "August household plan",
@@ -363,7 +363,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
   test "adds and receives funding without changing its expected values" do
     asset = Financial::Asset.create!(account: @account, name: "Receipt checking", account_type: "checking", status: "active", opening_balance: 0)
 
-    assert_difference("Financial::FundingSource.count", 1) do
+    assert_difference("Financial::Plan::FundingSource.count", 1) do
       post finance_plan_funding_sources_path(@plan), params: {
         funding_source: {
           description: "Freelance payment",
@@ -375,7 +375,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
       }
     end
 
-    source = Financial::FundingSource.order(:id).last
+    source = Financial::Plan::FundingSource.order(:id).last
     assert_redirected_to finance_plan_path(@plan)
 
     assert_difference("Financial::Entry.count", 1) do

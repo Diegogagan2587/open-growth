@@ -82,7 +82,7 @@ class DashboardController < ApplicationController
       .order(Arel.sql("#{due_date_sql} ASC"))
       .limit(MAX_FINANCIAL_ACTIONS)
 
-    @expected_funding = Financial::FundingSource.where(account: Current.account, resolution: "pending")
+    @expected_funding = Financial::Plan::FundingSource.where(account: Current.account, resolution: "pending")
       .joins(:financial_plan)
       .where(income_events: { lifecycle_status: %w[draft active] })
       .where(expected_date: ..window_end)

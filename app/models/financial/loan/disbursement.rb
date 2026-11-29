@@ -20,7 +20,7 @@ class Financial::Loan::Disbursement
         expected_destination_account: loan.destination_account,
         kind: "borrowed"
       )
-      result = Financial::FundingSources::Receipt.create(funding_source: source)
+      result = Financial::Plan::FundingSource::Receipt.create(funding_source: source)
       unless result.success?
         loan.errors.add(:base, result.error_message)
         raise ActiveRecord::RecordInvalid, loan

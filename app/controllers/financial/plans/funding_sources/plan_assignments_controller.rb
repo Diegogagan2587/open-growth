@@ -1,4 +1,4 @@
-class Financial::FundingSources::PlanAssignmentsController < ApplicationController
+class Financial::Plans::FundingSources::PlanAssignmentsController < ApplicationController
   def update
     plan = Financial::Plan.for_account(Current.account).find(params[:plan_id])
     funding_source = plan.funding_sources.find(params[:funding_source_id])

@@ -30,7 +30,7 @@ class Financial::Plans::Overview
     @plan_metrics ||= begin
       plan_rows = global_plans.to_a
       plan_ids = plan_rows.map(&:id)
-      funding_by_plan = Financial::FundingSource.where(financial_plan_id: plan_ids).group(:financial_plan_id).sum(:expected_amount)
+      funding_by_plan = Financial::Plan::FundingSource.where(financial_plan_id: plan_ids).group(:financial_plan_id).sum(:expected_amount)
       consumption_by_plan = Financial::PlannedTransaction.balance_reducing.where(income_event_id: plan_ids).group(:income_event_id).sum(:amount)
       global_balance = 0.to_d
 
@@ -50,7 +50,7 @@ class Financial::Plans::Overview
   attr_reader :plans, :global_plans
 
   def funding_sources
-    @funding_sources ||= Financial::FundingSource.where(financial_plan_id: plans.select(:id))
+    @funding_sources ||= Financial::Plan::FundingSource.where(financial_plan_id: plans.select(:id))
   end
 
   def planned_transactions

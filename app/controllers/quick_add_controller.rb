@@ -15,7 +15,7 @@ class QuickAddController < ApplicationController
 
     if @income.save
       source = @income.ensure_primary_funding_source!
-      result = Financial::FundingSources::ReceiveService.call(funding_source: source)
+      result = Financial::Plan::FundingSource::Receive.call(funding_source: source)
       unless result.success?
         @income.errors.add(:base, result.error_message)
         return render plain: @income.errors.full_messages.join(", "), status: :unprocessable_entity

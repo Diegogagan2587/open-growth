@@ -1,6 +1,6 @@
 require "test_helper"
 
-class Financial::FundingSourceTest < ActiveSupport::TestCase
+class Financial::Plan::FundingSourceTest < ActiveSupport::TestCase
   def setup
     @account = Account.create!(name: "Funding Tenant")
     Current.account = @account
@@ -24,7 +24,7 @@ class Financial::FundingSourceTest < ActiveSupport::TestCase
   end
 
   test "reads actual values from its receipt entry" do
-    source = Financial::FundingSource.create!(
+    source = Financial::Plan::FundingSource.create!(
       account: @account,
       financial_plan: @plan,
       description: "Salary",
@@ -57,7 +57,7 @@ class Financial::FundingSourceTest < ActiveSupport::TestCase
       status: "active",
       opening_balance: 0
     )
-    source = Financial::FundingSource.new(
+    source = Financial::Plan::FundingSource.new(
       account: @account,
       financial_plan: @plan,
       description: "Invalid",

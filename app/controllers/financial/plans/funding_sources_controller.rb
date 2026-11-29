@@ -1,4 +1,4 @@
-class Financial::FundingSourcesController < ApplicationController
+class Financial::Plans::FundingSourcesController < ApplicationController
   before_action :set_plan
   before_action :set_funding_source, only: [ :update, :destroy, :receive ]
 
@@ -28,7 +28,7 @@ class Financial::FundingSourcesController < ApplicationController
   end
 
   def receive
-    result = Financial::FundingSources::ReceiveService.call(
+    result = Financial::Plan::FundingSource::Receive.call(
       funding_source: @funding_source,
       amount: params.dig(:funding_source, :amount),
       entry_date: params.dig(:funding_source, :entry_date),
