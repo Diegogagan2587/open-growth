@@ -23,6 +23,14 @@ class Financial::Account < ApplicationRecord
   validates :credit_limit, numericality: { greater_than: 0 }, allow_nil: true
   validate :validate_card_endings
 
+  def card_endings_text
+    card_endings&.join(", ")
+  end
+
+  def card_endings_text=(value)
+    self.card_endings = value.blank? ? [] : value.to_s.split(",", -1).map(&:strip)
+  end
+
   def asset?
     account_group == "asset"
   end
