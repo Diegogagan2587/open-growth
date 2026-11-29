@@ -1,4 +1,4 @@
-class Financial::FundingSourcesController < ApplicationController
+class Financial::Plans::FundingSourcesController < ApplicationController
   before_action :set_plan
   before_action :set_funding_source, only: [ :update, :destroy, :receive ]
 

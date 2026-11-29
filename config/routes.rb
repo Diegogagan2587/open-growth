@@ -56,7 +56,7 @@ Rails.application.routes.draw do
         post :close
       end
       resources :planned_transactions, controller: "/financial/planned_transactions", only: [ :index, :create, :update, :destroy ]
-      resources :funding_sources, controller: "/financial/funding_sources", only: [ :create, :update, :destroy ] do
+      resources :funding_sources, controller: "/financial/plans/funding_sources", only: [ :create, :update, :destroy ] do
         member { post :receive }
         resource :plan_assignment, only: :update, controller: "/financial/funding_sources/plan_assignments"
       end
