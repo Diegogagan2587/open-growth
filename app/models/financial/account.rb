@@ -14,6 +14,7 @@ class Financial::Account < ApplicationRecord
   scope :liabilities, -> { where(account_group: "liability") }
   scope :active, -> { where(status: "active") }
   before_validation :set_account, on: :create
+  normalizes :card_endings, with: ->(values) { values.uniq }
   validates :name, presence: true, uniqueness: { scope: [ :account_id, :account_group ] }
   validates :account_group, presence: true, inclusion: { in: ACCOUNT_GROUPS }
   validates :account_type, presence: true, inclusion: { in: ACCOUNT_TYPES }
