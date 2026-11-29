@@ -1,6 +1,6 @@
 require "test_helper"
 
-class Financial::FundingSources::ReceiveServiceTest < ActiveSupport::TestCase
+class Financial::Plan::FundingSource::ReceiveTest < ActiveSupport::TestCase
   test "creates one actual receipt without changing the expectation" do
     account = Account.create!(name: "Receipt Tenant")
     Current.account = account
@@ -17,7 +17,7 @@ class Financial::FundingSources::ReceiveServiceTest < ActiveSupport::TestCase
       planned_for: Date.current,
       expected_amount: 1
     )
-    source = Financial::FundingSource.create!(
+    source = Financial::Plan::FundingSource.create!(
       account: account,
       financial_plan: plan,
       description: "Salary",
@@ -27,12 +27,12 @@ class Financial::FundingSources::ReceiveServiceTest < ActiveSupport::TestCase
       kind: "income"
     )
 
-    first = Financial::FundingSources::ReceiveService.call(
+    first = Financial::Plan::FundingSource::Receive.call(
       funding_source: source,
       amount: 95,
       entry_date: Date.current + 1
     )
-    second = Financial::FundingSources::ReceiveService.call(
+    second = Financial::Plan::FundingSource::Receive.call(
       funding_source: source,
       amount: 95,
       entry_date: Date.current + 1

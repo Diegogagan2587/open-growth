@@ -1,3 +1,6 @@
+_fixture:
+  model_class: Financial::Plan::FundingSource
+
 forecast_first_funding:
   account_id: <%= ActiveRecord::FixtureSet.identify(:one) %>
   financial_plan_id: <%= ActiveRecord::FixtureSet.identify(:forecast_first) %>

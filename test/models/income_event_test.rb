@@ -310,7 +310,7 @@ class IncomeEventTest < ActiveSupport::TestCase
     )
 
     source = income.ensure_primary_funding_source!
-    result = Financial::FundingSources::ReceiveService.call(funding_source: source)
+    result = Financial::Plan::FundingSource::Receive.call(funding_source: source)
     entry = result.entry
     assert_not_nil entry
     assert_equal destination_asset.id, entry.financial_account_id
@@ -343,7 +343,7 @@ class IncomeEventTest < ActiveSupport::TestCase
     )
 
     source = income.ensure_primary_funding_source!
-    entry = Financial::FundingSources::ReceiveService.call(funding_source: source).entry
+    entry = Financial::Plan::FundingSource::Receive.call(funding_source: source).entry
     assert_not_nil entry
     assert_equal destination_liability.id, entry.counterparty_financial_liability_id
     assert_equal 300.to_d, destination_liability.current_balance
