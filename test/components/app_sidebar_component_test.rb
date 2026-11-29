@@ -3,15 +3,28 @@
 require "test_helper"
 
 class AppSidebarComponentTest < ViewComponent::TestCase
-  def test_component_renders_sidebar_structure_and_links
-    rendered = render_inline(AppSidebarComponent.new(current_controller: "finance"))
+  def test_direct_and_nested_routes_mark_the_owning_destination
+    [
+      [ "finance", {}, "/finance" ],
+      [ "financial/planned_transactions", { plan_id: "1" }, "/finance/plans" ],
+      [ "financial/planned_transactions", {}, "/finance/planned_transactions" ],
+      [ "reports/ai/conversations", {}, "/reports" ],
+      [ "task/recurring_tasks", {}, "/task" ],
+      [ "task/areas", {}, "/task/areas" ],
+      [ "projects/docs", { project_id: "1" }, "/projects" ],
+      [ "projects/links", { project_id: "1" }, "/projects" ],
+      [ "projects/links", {}, "/links" ],
+      [ "projects/standalone_docs", {}, "/docs" ],
+      [ "shopping_items", {}, "/shopping_items" ],
+      [ "inventory_items", {}, "/inventory_items" ],
+      [ "habit_level_goals", {}, "/habit_skills" ],
+      [ "career/dashboard", {}, "/career" ],
+      [ "career/profiles", {}, "/career/profile" ]
+    ].each do |controller, params, path|
+      rendered = render_inline(AppSidebarComponent.new(current_controller: controller, route_params: params))
 
-    assert rendered.css("aside[data-slot='sidebar']").any?
-    assert rendered.css("div[data-slot='sidebar-mobile']").any?
-    assert_includes rendered.text, I18n.t("nav.dashboard")
-    assert_includes rendered.text, I18n.t("nav.category_budget")
-    assert_includes rendered.text, "Finance"
-    assert rendered.css("a[href='/finance/entries']").any?
-    assert_equal 2, rendered.css("a[href='/finance'][data-active='true']").count
+      assert_equal [ path ], rendered.css("aside nav [data-sidebar-menu]:not([hidden]) a[aria-current='page']").map { |link| link["href"] }, controller
+      assert_equal [ path ], rendered.css("[data-slot='sidebar-mobile'] nav [data-sidebar-menu]:not([hidden]) a[aria-current='page']").map { |link| link["href"] }, controller
+    end
   end
 end
