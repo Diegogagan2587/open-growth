@@ -21,6 +21,8 @@ class Financial::Account < ApplicationRecord
   validates :status, presence: true, inclusion: { in: STATUSES }
   validates :opening_balance, numericality: true
   validates :credit_limit, numericality: { greater_than: 0 }, allow_nil: true
+  validate :validate_card_endings
+
   def asset?
     account_group == "asset"
   end
@@ -58,6 +60,12 @@ class Financial::Account < ApplicationRecord
   end
 
   private
+
+  def validate_card_endings
+    return if card_endings&.all? { |ending| /\A[0-9]{4}\z/.match?(ending) }
+
+    errors.add(:card_endings_text, :card_endings_text)
+  end
 
   def set_account
     self.account ||= Current.account if Current.account
