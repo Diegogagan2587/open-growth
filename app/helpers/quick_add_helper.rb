@@ -2,32 +2,22 @@ module QuickAddHelper
   ASSET_ICON = "💰".freeze
   LIABILITY_ICON = "💳".freeze
 
-  def quick_add_account_options(account)
+  def quick_add_account_options(account, card_search: false)
     return [] if account.blank?
 
-    options = []
-    seen_names = {}
+    records = account.financial_accounts.assets.to_a + account.financial_accounts.liabilities.to_a
+    records = records.uniq { |record| record.name.to_s.strip } unless card_search
 
-    account.financial_accounts.assets.each do |record|
-      push_quick_add_account_option(options, seen_names, record, :asset, ASSET_ICON)
+    records.filter_map do |record|
+      name = record.name.to_s.strip
+      next if name.blank?
+
+      icon = record.asset? ? ASSET_ICON : LIABILITY_ICON
+      option = [ "#{icon} #{name}", "#{record.account_group}_#{record.id}" ]
+      if card_search && record.card_endings.present?
+        option << { data: { detail: record.card_endings.map { |ending| "•••• #{ending}" }.join(" · ") } }
+      end
+      option
     end
-
-    account.financial_accounts.liabilities.each do |record|
-      push_quick_add_account_option(options, seen_names, record, :liability, LIABILITY_ICON)
-    end
-
-    options
-  end
-
-  private
-
-  def push_quick_add_account_option(options, seen_names, record, kind, icon)
-    name = record.name.to_s.strip
-    return if name.blank?
-    return if seen_names.key?(name)
-
-    seen_names[name] = kind
-    value = kind == :asset ? "asset_#{record.id}" : "liability_#{record.id}"
-    options << [ "#{icon} #{name}", value ]
   end
 end
