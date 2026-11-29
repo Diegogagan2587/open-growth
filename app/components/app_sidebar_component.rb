@@ -6,7 +6,7 @@ class AppSidebarComponent < ViewComponent::Base
     finance: {
       nil => { overview: [ :finance_path, "finance", "finance/finance" ] },
       planning: {
-        plans: [ :finance_plans_path, "financial/plans", "financial/funding_sources" ],
+        plans: [ :finance_plans_path, "financial/plans" ],
         planned_transactions: [ :finance_planned_transactions_path, "financial/planned_transactions" ],
         pending_expectations: [ :finance_pending_expectations_path, "finance/pending_expectations" ],
         incomes: [ :income_events_path, "income_events", "planned_expenses", "financial/direct_expenses" ],
