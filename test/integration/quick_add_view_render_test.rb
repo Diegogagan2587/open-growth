@@ -63,6 +63,36 @@ class QuickAddViewRenderTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "account and liability settings save card endings for household expense origins" do
+    asset = @account.financial_accounts.assets.create!(name: "Bank Card", account_type: "debit", status: "active", opening_balance: 0)
+    credit_card = @account.financial_liabilities.create!(name: "Bank Card", liability_type: "credit_card", status: "active", opening_balance: 0)
+    accounts(:two).financial_accounts.assets.create!(name: "Other Household Card", account_type: "debit", status: "active", opening_balance: 0, card_endings: [ "0123" ])
+
+    get edit_finance_financial_account_path(asset)
+    assert_select "input[name='financial_account[card_endings_text]']"
+    patch finance_financial_account_path(asset), params: { financial_account: { card_endings_text: "0123, 9876" } }
+    assert_redirected_to finance_financial_account_path(asset)
+
+    get edit_finance_financial_liability_path(credit_card)
+    assert_select "input[name='financial_liability[card_endings_text]']"
+    patch finance_financial_liability_path(credit_card), params: { financial_liability: { card_endings_text: "0123, 4567" } }
+    assert_redirected_to finance_financial_liability_path(credit_card)
+
+    get quick_add_financial_online_path
+    assert_response :success
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_select "select[name='expense[origin]'] option[value='asset_#{asset.id}']", text: "💰 Bank Card"
+    assert_select "select[name='expense[origin]'] option[value='liability_#{credit_card.id}']", text: "💳 Bank Card"
+    assert_select "#expense-panel [data-value='asset_#{asset.id}'][data-detail='•••• 0123 · •••• 9876']"
+    assert_select "#expense-panel [data-value='liability_#{credit_card.id}'][data-detail='•••• 0123 · •••• 4567']"
+    assert_not_includes response.body, "Other Household Card"
+
+    get quick_add_financial_path
+    assert_response :success
+    assert_not_includes response.body, "•••• 0123"
+    assert_select "select[name='expense[origin]'] option[value='asset_#{asset.id}']", text: "💰 Bank Card"
+  end
+
   test "pwa endpoints render" do
     get pwa_manifest_path(format: :json)
     assert_response :success

@@ -17,7 +17,7 @@ class DashboardIntegrationTest < ActionDispatch::IntegrationTest
   test "quick add links are present on dashboard" do
     get root_path
     assert_response :success
-    assert_select "a[href='#{quick_add_financial_path}']"
+    assert_select "a[href='#{quick_add_financial_online_path}']"
   end
 
   test "dashboard recurring tasks open details and can be marked done" do
