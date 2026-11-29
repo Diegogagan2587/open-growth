@@ -1,4 +1,4 @@
-class Financial::FundingSources::Receipt
+class Financial::Plan::FundingSource::Receipt
   Result = Struct.new(:success?, :error_message, :transaction, keyword_init: true) do
     alias_method :entry, :transaction
   end
