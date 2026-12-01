@@ -418,7 +418,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
     t.date "first_payment_date"
     t.decimal "disbursement_fee_amount", precision: 12, scale: 2, default: "0.0", null: false
     t.bigint "disbursement_fee_entry_id"
+    t.bigint "activation_expense_entry_id"
     t.index ["account_id"], name: "index_financial_loans_on_account_id"
+    t.index ["activation_expense_entry_id"], name: "index_financial_loans_on_activation_expense_entry_id", unique: true
     t.index ["destination_asset_id"], name: "index_financial_loans_on_destination_asset_id"
     t.index ["destination_liability_id"], name: "index_financial_loans_on_destination_liability_id"
     t.index ["disbursement_fee_entry_id"], name: "index_financial_loans_on_disbursement_fee_entry_id"
@@ -932,6 +934,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
   add_foreign_key "financial_loans", "financial_accounts", column: "destination_asset_id"
   add_foreign_key "financial_loans", "financial_accounts", column: "destination_liability_id"
   add_foreign_key "financial_loans", "financial_accounts", column: "liability_id"
+  add_foreign_key "financial_loans", "financial_entries", column: "activation_expense_entry_id"
   add_foreign_key "financial_loans", "financial_entries", column: "disbursement_fee_entry_id"
   add_foreign_key "habit_check_ins", "habits"
   add_foreign_key "habit_level_goals", "habit_skills", column: "skill_id"
