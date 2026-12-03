@@ -24,7 +24,7 @@ class Financial::Loan < ApplicationRecord
   validate :repayment_terms_are_valid
   validate :disbursement_fee_is_less_than_principal
   validate :disbursement_fee_is_immutable_after_activation
-  validate :active_routing_is_complete
+  validate :activation_routing_is_complete
   validate :associations_belong_to_same_account
 
   scope :for_account, ->(account) { where(account: account) }
@@ -200,12 +200,21 @@ class Financial::Loan < ApplicationRecord
     errors.add(:disbursement_fee_amount, "cannot change after activation")
   end
 
-  def active_routing_is_complete
-    return unless lifecycle_status == "active"
+  def activation_routing_is_complete
+    return unless lifecycle_status == "active" || activation_expense_entry
 
     errors.add(:liability, "must be selected") if liability.blank?
     destinations = [ destination_asset, destination_liability ].compact
-    errors.add(:base, "active loan requires exactly one destination") unless destinations.one?
+    if activation_expense_entry
+      errors.add(:base, "a loan funding an expense cannot also have a disbursement destination") if destinations.any?
+      unless activation_expense_entry.account_id == account_id && activation_expense_entry.financial_loan_id == id &&
+          activation_expense_entry.entry_type == "liability_charge" && activation_expense_entry.financial_liability_id == liability_id &&
+          activation_expense_entry.amount == principal_amount
+        errors.add(:activation_expense_entry, "must match this loan's liability and principal")
+      end
+    else
+      errors.add(:base, "active loan requires exactly one destination") unless destinations.one?
+    end
   end
 
   def associations_belong_to_same_account
