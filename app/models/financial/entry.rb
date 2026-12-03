@@ -32,6 +32,7 @@ class Financial::Entry < ApplicationRecord
   validate :required_links_by_type
   validate :associations_belong_to_same_account
   validate :plan_is_open_for_new_actuals, on: :create
+  validate :loan_activation_expense_stays_compatible
 
   def account_delta
     case entry_type
@@ -225,5 +226,12 @@ class Financial::Entry < ApplicationRecord
     return unless income_event&.lifecycle_status.in?(%w[closed cancelled])
 
     errors.add(:income_event, "must be active before adding an actual entry")
+  end
+
+  def loan_activation_expense_stays_compatible
+    return unless id && financial_loan && financial_loan.activation_expense_entry_id == id
+    return if entry_type == "liability_charge" && financial_liability_id == financial_loan.liability_id && amount == financial_loan.principal_amount
+
+    errors.add(:base, "loan activation expense must match the loan's liability and principal")
   end
 end
