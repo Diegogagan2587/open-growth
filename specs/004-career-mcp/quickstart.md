@@ -25,6 +25,14 @@ claude = Doorkeeper::Application.create!(
 
 The client IDs are `chatgpt.uid` and `claude.uid`. Copy `chatgpt.plaintext_secret` from the creation session directly into the client's secret field or your secret manager. The database stores hashes. To disconnect a client for one household, revoke the grants and tokens for that registration and membership. Removing an account membership also removes its grants and tokens.
 
+## ChatGPT Desktop on the local development server
+
+Start the local Rails app with `OPEN_BUDGET_MCP_ORIGIN=http://localhost:3000 bin/dev`. In Open Budget, open **Settings → MCP access** for the household you want to connect, then generate a token. Read access is always included; enable write access only when ChatGPT should save postings or change application status. The token is shown once, expires after 90 days, and can be revoked from the same page.
+
+In ChatGPT Desktop on that computer, add a server with **Type** set to **Streamable HTTP** and the endpoint shown on the Rails page. Leave **Bearer token env var** empty unless you configured that environment variable for ChatGPT. Under **Headers**, use `Authorization` as the key and `Bearer <copied token>` as the value. ChatGPT Desktop stores this header in its local MCP configuration; do not paste the token into chat or commit it. The Settings page is household-scoped, so a token created while another household is selected has access only to that household.
+
+After saving and restarting the desktop MCP connection, authenticate is not required for this bearer token. Ask ChatGPT to list the career tools, call `list_job_applications` with `{"limit":1}`, then call `get_job_application` with the returned ID. This first check is read-only.
+
 ## ChatGPT web
 
 Open **Plugins → Add custom MCP server** in a workspace that allows custom MCP servers. Enter the endpoint, choose OAuth authentication, and configure the registered ChatGPT client ID and secret. Use the exact production callback shown in the server's management page when registering the client. Install the plugin, open it in a conversation, and authorize it through the Open Budget sign-in and consent screens. [ChatGPT documentation](https://developers.openai.com/api/docs/guides/custom-mcp-server) · [OAuth callback documentation](https://developers.openai.com/plugins/build/auth#redirect-url)
