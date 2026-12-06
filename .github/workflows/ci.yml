@@ -53,6 +53,9 @@ jobs:
       - name: Lint code for consistent style
         run: bin/rubocop -f github
 
+      - name: Run Codex hook tests
+        run: bundle exec ruby -e 'Dir[".codex/hooks/test/*_test.rb"].sort.each { |file| require_relative file }'
+
   test:
     runs-on: ubuntu-latest
 
