@@ -315,15 +315,18 @@ es:
 
   sessions:
     title: "Iniciar sesión"
-    email_placeholder: "Introduce tu correo electrónico"
-    password_placeholder: "Introduce tu contraseña"
+    email_label: "Correo electrónico"
+    password_label: "Contraseña"
+    show_password: "Mostrar contraseña"
+    show: "Mostrar"
+    hide: "Ocultar"
     submit: "Iniciar sesión"
     forgot_password: "¿Olvidaste tu contraseña?"
-    sign_up_link: "¿No tienes cuenta? Regístrate"
+    no_account: "¿No tienes cuenta?"
     signed_in: "¡Sesión iniciada correctamente!"
     signed_out: "Sesión cerrada correctamente"
-    invalid_credentials: "Prueba otro correo o contraseña."
-    try_again_later: "Inténtalo más tarde."
+    invalid_credentials: "El correo electrónico o la contraseña no coinciden. Revisa tus datos o restablece tu contraseña."
+    try_again_later: "Demasiados intentos de inicio de sesión. Inténtalo de nuevo en unos minutos."
 
   registrations:
     title: "Registrarse"
@@ -338,6 +341,7 @@ es:
 
   passwords:
     forgot_title: "¿Olvidaste tu contraseña?"
+    back_to_sign_in: "Volver a iniciar sesión"
     email_placeholder: "Introduce tu correo electrónico"
     submit: "Enviar instrucciones"
     edit_title: "Actualiza tu contraseña"

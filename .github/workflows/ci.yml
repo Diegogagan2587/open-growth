@@ -43,6 +43,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -52,6 +54,28 @@ jobs:
 
       - name: Lint code for consistent style
         run: bin/rubocop -f github
+
+      - name: Run Codex hook tests
+        run: bundle exec ruby -e 'Dir[".codex/hooks/test/*_test.rb"].sort.each { |file| require_relative file }'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install Herb dependencies
+        run: npm ci
+
+      - name: Lint changed templates with Herb
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" HEAD -- '*.erb' '*.html' '*.rhtml'
+          else
+            git ls-files -z -- '*.erb' '*.html' '*.rhtml'
+          fi | xargs -0 -r npm run herb:lint -- --no-color --github --
 
   test:
     runs-on: ubuntu-latest
