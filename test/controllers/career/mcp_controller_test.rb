@@ -8,11 +8,18 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
   PROTOCOL = "2025-11-25"
 
   setup do
+    host! "dashboard.dvloper-z.com"
     @client = Doorkeeper::Application.create!(
       name: "Test MCP client", redirect_uri: REDIRECT_URI, confidential: false, scopes: "career:read career:write"
     )
     @posting = create_posting(accounts(:one), "Rails Engineer")
     @other_posting = create_posting(accounts(:two), "Private opportunity")
+  end
+
+  test "routes MCP requests to the career MCP controller" do
+    { post: "create", get: "show", delete: "destroy" }.each do |method, action|
+      assert_recognizes({ controller: "career/mcp", action: action }, { path: ENDPOINT, method: method })
+    end
   end
 
   test "publishes resource and authorization metadata and challenges unauthenticated callers" do
@@ -22,7 +29,7 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
 
     get "/.well-known/oauth-authorization-server"
     assert_response :success
-    assert_equal ["S256"], response.parsed_body.fetch("code_challenge_methods_supported")
+    assert_equal [ "S256" ], response.parsed_body.fetch("code_challenge_methods_supported")
 
     rpc("initialize", {}, token: nil)
     assert_response :unauthorized
@@ -94,7 +101,7 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
 
   test "negotiates MCP, lists tool schemas, and reads an existing posting without creating anything" do
     token = connect
-    assert_no_difference ["Career::JobApplication.count", "Career::Event.count"] do
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
       result = rpc("initialize", { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "integration", version: "1" } }, token: token)
       assert_equal PROTOCOL, result.dig("result", "protocolVersion")
 
@@ -131,11 +138,75 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal "saved", @other_posting.reload.status
   end
 
+  test "does not expose associations with another household on a legacy posting" do
+    @posting.update_column(:career_company_id, @other_posting.career_company_id)
+    token = connect
+
+    listing = call_tool("list_job_applications", {}, token: token).dig("structuredContent", "job_applications")
+    assert_nil listing.first.fetch("company_name")
+    detail = call_tool("get_job_application", { id: @posting.id }, token: token).fetch("structuredContent")
+    assert_nil detail.fetch("company_name")
+  end
+
+  test "reuses existing URLs and preserves date-only legacy submissions" do
+    @posting.update!(status: "interviewing", applied_on: Date.new(2026, 10, 3))
+    token = connect
+
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
+      saved = call_tool("save_job_posting", {
+        company_name: "Acme", role_title: "Engineer", job_url: "https://EXAMPLE.org:443/existing#details"
+      }, token: token).fetch("structuredContent")
+      assert_equal @posting.id, saved.fetch("id")
+
+      submission = call_tool("record_job_application_submission", { id: @posting.id }, token: token).fetch("structuredContent")
+      assert_equal "interviewing", submission.fetch("status")
+      assert_equal "2026-10-03", submission.fetch("applied_on")
+      assert_nil submission.fetch("submitted_at")
+    end
+  end
+
+  test "rejects invalid posting and submission dates before writing" do
+    token = connect
+
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
+      posting = call_tool("save_job_posting", {
+        company_name: "Acme", role_title: "Engineer", job_url: "https://example.org/new", found_on: "2026-02-30"
+      }, token: token)
+      assert posting.fetch("isError")
+
+      %w[2026-10-03T12:30:00 2026-02-30T12:30:00Z 2026-10-03T12:30:00+25:00].each do |invalid_timestamp|
+        submission = call_tool("record_job_application_submission", {
+          id: @posting.id, submitted_at: invalid_timestamp
+        }, token: token)
+        assert submission.fetch("isError")
+      end
+    end
+
+    assert_equal "saved", @posting.reload.status
+    assert_nil @posting.applied_on
+  end
+
+  test "limits tool calls for a household membership" do
+    token = connect
+    previous_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+
+    freeze_time do
+      120.times { call_tool("list_job_applications", { limit: 1 }, token: token) }
+      limited = call_tool("list_job_applications", { limit: 1 }, token: token)
+
+      assert limited.fetch("isError")
+      assert_match(/Too many career tool calls/, limited.dig("content", 0, "text"))
+    end
+  ensure
+    Rails.cache = previous_cache if previous_cache
+  end
+
   test "saves and submits idempotently and uses normal status validation" do
     token = connect
     params = { company_name: "Example", role_title: "Platform Engineer", job_url: "https://EXAMPLE.org:443/roles/1?job=42#description", fit_score: 90 }
     first = nil
-    assert_difference ["Career::JobApplication.count", "Career::Event.count"], 1 do
+    assert_difference [ "Career::JobApplication.count", "Career::Event.count" ], 1 do
       first = call_tool("save_job_posting", params, token: token).fetch("structuredContent")
       retry_result = call_tool("save_job_posting", params.merge(job_url: "https://example.org/roles/1?job=42", notes: "retry"), token: token)
       assert_equal first, retry_result.fetch("structuredContent")
