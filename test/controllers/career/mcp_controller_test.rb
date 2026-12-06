@@ -109,12 +109,19 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
       assert_response :accepted
 
       tools = rpc("tools/list", {}, token: token).dig("result", "tools")
-      assert_equal 5, tools.size
+      assert_equal 6, tools.size
       assert tools.all? { |tool| tool["description"].present? && tool.dig("inputSchema", "type") == "object" }
       assert_equal %w[get_job_application list_job_applications], tools.select { |tool| tool.dig("annotations", "readOnlyHint") }.pluck("name").sort
       status_schema = tools.find { |tool| tool.fetch("name") == "update_job_application_status" }.fetch("inputSchema")
       assert_equal %w[id status], status_schema.fetch("required").sort
       assert_equal "string", status_schema.dig("properties", "comment", "type")
+      save_tool = tools.find { |tool| tool.fetch("name") == "save_job_posting" }
+      assert_includes save_tool.fetch("description"), "fit score"
+      assert_not_includes save_tool.dig("inputSchema", "required"), "fit_score"
+      edit_schema = tools.find { |tool| tool.fetch("name") == "update_job_application" }.fetch("inputSchema")
+      assert_equal [ "id" ], edit_schema.fetch("required")
+      assert_equal save_tool.dig("inputSchema", "properties", "fit_score"), edit_schema.dig("properties", "fit_score")
+      assert_not edit_schema.fetch("properties").key?("status")
 
       list = call_tool("list_job_applications", { status: "saved", limit: 1 }, token: token)
       assert_equal [ @posting.id ], list.dig("structuredContent", "job_applications").pluck("id")
@@ -168,6 +175,44 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
       assert call_tool("update_job_application_status", { id: @other_posting.id, status: "interviewing", comment: "Private" }, token: full_token).fetch("isError")
     end
     assert_equal "saved", @other_posting.reload.status
+  end
+
+  test "edits only supplied posting details and preserves the application history" do
+    token = connect
+    @posting.update!(status: "applied", applied_on: Date.new(2026, 10, 3), notes: "Keep these notes.")
+    @posting.events.create!(account: @posting.account, event_type: "applied", occurred_at: Time.current)
+    attributes = { id: @posting.id, fit_score: 87, job_description: "Build Rails services.", company_name: "acme", found_on: "2026-10-02" }
+    company_id = @posting.career_company_id
+
+    assert_no_difference [ "Career::JobApplication.count", "Career::Company.count", "Career::Event.count" ] do
+      2.times do
+        result = call_tool("update_job_application", attributes, token: token).fetch("structuredContent")
+        assert_equal @posting.id, result.fetch("id")
+        assert_equal "applied", result.fetch("status")
+      end
+    end
+
+    detail = call_tool("get_job_application", { id: @posting.id }, token: token).fetch("structuredContent")
+    assert_equal [ 87, "Build Rails services.", "Keep these notes.", "2026-10-02", "2026-10-03" ],
+      detail.values_at("fit_score", "job_description", "notes", "found_on", "applied_on")
+    assert_equal company_id, @posting.reload.career_company_id
+  end
+
+  test "rejects invalid edits atomically and restricts edits to authorized household records" do
+    read_token = connect(scopes: "career:read")
+    token = connect
+
+    assert_no_difference [ "Career::Company.count", "Career::Event.count" ] do
+      assert call_tool("update_job_application", { id: @posting.id, fit_score: 80 }, token: read_token).fetch("isError")
+      assert call_tool("update_job_application", { id: @other_posting.id, fit_score: 80 }, token: token).fetch("isError")
+      assert call_tool("update_job_application", { id: @posting.id, role_title: "   ", company_name: "Uncommitted Co", fit_score: 80 }, token: token).fetch("isError")
+      assert call_tool("update_job_application", { id: @posting.id, job_url: "file:///tmp/posting", fit_score: 80 }, token: token).fetch("isError")
+      assert call_tool("update_job_application", { id: @posting.id, fit_score: 101 }, token: token).fetch("isError")
+      assert call_tool("update_job_application", { id: @posting.id, status: "withdrawn" }, token: token).fetch("isError")
+    end
+    assert_nil @posting.reload.fit_score
+    assert_nil @other_posting.reload.fit_score
+    assert_equal "saved", @posting.status
   end
 
   test "status comment appears on the timestamped timeline event and retries preserve it" do
@@ -295,6 +340,7 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
     end
     assert_equal "saved", first.fetch("status")
     record = Career::JobApplication.find(first.fetch("id"))
+    assert_equal 90, record.fit_score
     assert_nil record.applied_on
     assert_nil record.notes
 

@@ -52,7 +52,9 @@ After deployment, the public OAuth metadata route at `/.well-known/oauth-protect
 Connect an authorized client and discover the tools, then call `list_job_applications` with `{"limit":1}`. Pass the returned ID to `get_job_application`. A suitable prompt is “List the Open Budget career tools, then show one posting already in my tracker. Use read-only tools.” If the household has zero records, the list returns empty.
 
 - `list_job_applications` and `get_job_application` read existing records.
-- `save_job_posting`, `record_job_application_submission`, and `update_job_application_status` write to the tracker.
+- `save_job_posting`, `update_job_application`, `record_job_application_submission`, and `update_job_application_status` write to the tracker.
+
+When saving a new posting, you can include an integer `fit_score` from 0 to 100. To edit an existing posting, call `update_job_application` with its ID and the fields to change, for example `{"id":13,"fit_score":85,"job_description":"Build and maintain Rails services."}`. Fetch the same ID with `get_job_application` to verify the edit.
 
 Tool calls are limited to 120 per minute per household membership.
 

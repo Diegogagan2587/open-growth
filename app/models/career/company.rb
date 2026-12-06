@@ -11,5 +11,10 @@ module Career
     validates :name, presence: true
 
     scope :for_account, ->(account) { where(account_id: account.id) }
+
+    def self.find_or_create_by_name!(account, name)
+      name = name.to_s.strip
+      for_account(account).where("LOWER(name) = ?", name.downcase).first_or_create!(name: name)
+    end
   end
 end

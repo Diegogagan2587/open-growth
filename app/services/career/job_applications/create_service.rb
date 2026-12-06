@@ -61,7 +61,7 @@ module Career
         name = params[:company_name].to_s.strip
         return nil if name.blank?
 
-        Career::Company.for_account(account).where("LOWER(name) = ?", name.downcase).first_or_create!(name: name)
+        Career::Company.find_or_create_by_name!(account, name)
       end
 
       def job_application_attributes

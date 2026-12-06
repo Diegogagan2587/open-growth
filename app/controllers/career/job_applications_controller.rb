@@ -50,19 +50,10 @@ module Career
     end
 
     def update
-      attrs = job_application_params.to_h.symbolize_keys
-
-      if attrs[:company_name].present?
-        company = Career::Company.for_account(Current.account)
-          .where("LOWER(name) = ?", attrs[:company_name].to_s.strip.downcase)
-          .first_or_create!(name: attrs[:company_name].to_s.strip)
-        attrs[:career_company_id] = company.id
-      end
-
       result = Career::JobApplications::UpdateStatusService.call(
         job_application: @job_application,
         actor: Current.user,
-        params: attrs,
+        params: job_application_params.to_h.symbolize_keys,
         comment: params[:career_job_application][:comment]
       )
 
