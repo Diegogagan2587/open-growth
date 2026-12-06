@@ -13,6 +13,9 @@ Rails.application.routes.draw do
   resource :settings, only: [ :edit, :update ]
   get "finance", to: "finance#index", as: :finance
   namespace :settings do
+    namespace :career do
+      resources :mcp_access_tokens, only: %i[index create destroy]
+    end
     get "finance", to: redirect("/finance")
     get "finance/categories", to: redirect("/finance/categories"), as: :finance_categories
     get "finance/categories/new", to: redirect("/finance/categories/new"), as: :new_finance_category
