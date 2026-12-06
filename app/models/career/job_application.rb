@@ -20,6 +20,8 @@ module Career
 
     enum :priority, { low: 0, medium: 1, high: 2 }, prefix: true
 
+    validate :company_matches_account, if: -> { will_save_change_to_career_company_id? || will_save_change_to_account_id? }
+
     validates :role_title, presence: true
     validates :status, inclusion: { in: STATUSES }
     validates :currency, presence: true
@@ -52,6 +54,14 @@ module Career
         .compact
 
       TaskTemplates.for_status(status).reject { |template| existing_keys.include?(template.key) }
+    end
+
+    private
+
+    def company_matches_account
+      if company && company.account_id != account_id
+        errors.add(:company, "must belong to the same account")
+      end
     end
   end
 end
