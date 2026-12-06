@@ -38,3 +38,6 @@
 
 # ignore node modules
 /node_modules
+
+# Impeccable machine-local settings
+/.impeccable/config.local.json
