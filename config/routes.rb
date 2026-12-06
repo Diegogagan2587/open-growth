@@ -1,4 +1,6 @@
 Rails.application.routes.draw do
+  resource :mcp, path: "mcp/career", controller: "career/mcp", as: :mcp_career, only: [ :show, :create, :destroy ]
+
   resource :session
   resource :registration, only: [ :new, :create ]
   resource :settings, only: [ :edit, :update ]
