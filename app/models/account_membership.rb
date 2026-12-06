@@ -10,6 +10,7 @@ class AccountMembership < ApplicationRecord
 
   has_many :reporting_conversations, class_name: "Reporting::Conversation", dependent: :destroy
   has_many :reporting_usage_events, class_name: "Reporting::UsageEvent", dependent: :nullify
+  has_many :career_mcp_access_tokens, class_name: "Career::McpAccessToken", dependent: :destroy
 
   validates :ai_reports_monthly_request_limit, numericality: { only_integer: true, greater_than: 0 }
   validate :ai_reports_limit_within_system_maximum
