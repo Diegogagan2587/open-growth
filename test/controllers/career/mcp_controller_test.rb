@@ -121,6 +121,28 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "authenticates a read-only token issued from settings and scopes it to one household" do
+    credential = Career::McpAccessToken.issue!(
+      account_membership: account_memberships(:one),
+      name: "ChatGPT Desktop",
+      scopes: [ "career:read" ],
+      audience: RESOURCE
+    )
+
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
+      listing = call_tool("list_job_applications", {}, token: credential.plaintext_token)
+      assert_equal [ @posting.id ], listing.dig("structuredContent", "job_applications").pluck("id")
+
+      other_household = call_tool("get_job_application", { id: @other_posting.id }, token: credential.plaintext_token)
+      assert other_household.fetch("isError")
+
+      denied_write = call_tool("save_job_posting", {
+        company_name: "Acme", role_title: "Engineer", job_url: "https://example.org/new"
+      }, token: credential.plaintext_token)
+      assert denied_write.fetch("isError")
+    end
+  end
+
   test "denies browser origin, cookie-only, insufficient scope, and cross-account writes" do
     token = connect(scopes: "career:read")
     rpc("tools/list", {}, token: token, headers: { "Origin" => "https://other.example" })
