@@ -52,10 +52,7 @@ module Career
         raise ArgumentError, "Provide the disclosed currency when saving salary figures."
       end
 
-      url = normalized_posting_url(params[:job_url])
-      unless url
-        raise ArgumentError, "Provide an HTTP or HTTPS posting URL."
-      end
+      url = normalized_posting_url!(params[:job_url])
 
       account.with_lock do
         existing = Career::JobApplication.for_account(account).where.not(job_url: nil).find_each.find do |record|
@@ -70,6 +67,10 @@ module Career
 
         result.job_application
       end
+    end
+
+    def self.normalized_posting_url!(value)
+      normalized_posting_url(value) || raise(ArgumentError, "Provide an HTTP or HTTPS posting URL.")
     end
 
     def self.normalized_posting_url(value)
