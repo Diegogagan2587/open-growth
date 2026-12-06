@@ -61,6 +61,11 @@ class Financial::PlannedTransactionsController < ApplicationController
 
   def skip
     if @planned_transaction.skip
+      if params[:return_to] == "dashboard"
+        flash[:dashboard_skipped_transaction_id] = @planned_transaction.id
+        return redirect_to root_path, status: :see_other
+      end
+
       redirect_back fallback_location: root_path, notice: "Planned transaction dismissed"
     else
       redirect_back fallback_location: root_path, alert: "Only pending planned transactions can be dismissed"

@@ -5,14 +5,42 @@ class TaskDrawerTest < ApplicationSystemTestCase
     @user = users(:one)
   end
 
+  test "dashboard task details accept keyboard focus and return it on Escape or Close" do
+    task = Projects::Task::Recurring.create!(
+      account: @user.accounts.first, name: "Review the electric bill", recurrence: "once", next_due_date: Date.current
+    )
+    visit new_session_path
+    fill_in "email_address", with: @user.email_address
+    fill_in "password", with: "password"
+    click_button I18n.t("sessions.submit")
+    assert_no_current_path new_session_path
+    visit root_path
+    assert_selector "h1", text: I18n.t("dashboard.next_steps_title")
+
+    opener = "a[href='#{task_recurring_task_path(task, return_to: "dashboard")}']"
+    find(opener).send_keys(:enter)
+    assert_selector "dialog[open] :focus", text: I18n.t("task.recurring_tasks.show.close_panel")
+    find("dialog[open] :focus").send_keys(:escape)
+    assert_no_selector "dialog[open]"
+    assert_selector "#{opener}:focus"
+
+    find(opener).send_keys(:enter)
+    within "dialog[open]" do
+      find("a:focus").send_keys(:enter)
+    end
+    assert_no_selector "dialog[open]"
+    assert_selector "#{opener}:focus"
+  end
+
   test "task drawer fills the mobile viewport after scrolling" do
     page.current_window.resize_to(390, 844)
     visit new_session_path
     fill_in "email_address", with: @user.email_address
     fill_in "password", with: "password"
     click_button I18n.t("sessions.submit")
-    assert_no_field "email_address"
+    assert_no_current_path new_session_path
     visit root_path
+    assert_selector "h1", text: I18n.t("dashboard.next_steps_title")
     assert_selector "[data-drawer-target='panel']", visible: :all
 
     page.execute_script(<<~JAVASCRIPT)
