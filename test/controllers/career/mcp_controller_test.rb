@@ -112,6 +112,9 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
       assert_equal 5, tools.size
       assert tools.all? { |tool| tool["description"].present? && tool.dig("inputSchema", "type") == "object" }
       assert_equal %w[get_job_application list_job_applications], tools.select { |tool| tool.dig("annotations", "readOnlyHint") }.pluck("name").sort
+      status_schema = tools.find { |tool| tool.fetch("name") == "update_job_application_status" }.fetch("inputSchema")
+      assert_equal %w[id status], status_schema.fetch("required").sort
+      assert_equal "string", status_schema.dig("properties", "comment", "type")
 
       list = call_tool("list_job_applications", { status: "saved", limit: 1 }, token: token)
       assert_equal [ @posting.id ], list.dig("structuredContent", "job_applications").pluck("id")
@@ -154,10 +157,67 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
     assert rejected.fetch("isError")
     assert rejected.dig("_meta", "mcp/www_authenticate").present?
 
+    assert_no_difference -> { @posting.events.count } do
+      assert call_tool("update_job_application_status", { id: @posting.id, status: "withdrawn", comment: "Private" }, token: token).fetch("isError")
+    end
+    assert_equal "saved", @posting.reload.status
+
     full_token = connect
     assert call_tool("record_job_application_submission", { id: @other_posting.id }, token: full_token).fetch("isError")
-    assert call_tool("update_job_application_status", { id: @other_posting.id, status: "interviewing" }, token: full_token).fetch("isError")
+    assert_no_difference -> { @other_posting.events.count } do
+      assert call_tool("update_job_application_status", { id: @other_posting.id, status: "interviewing", comment: "Private" }, token: full_token).fetch("isError")
+    end
     assert_equal "saved", @other_posting.reload.status
+  end
+
+  test "status comment appears on the timestamped timeline event and retries preserve it" do
+    token = connect
+    note = "I’m focusing on the Mid-Level Rails role (#12)."
+    arguments = { id: @posting.id, status: "withdrawn", comment: note }
+
+    freeze_time do
+      assert_difference -> { @posting.events.count }, 1 do
+        result = call_tool("update_job_application_status", arguments, token: token)
+        assert_equal "withdrawn", result.dig("structuredContent", "status")
+      end
+      assert_no_difference -> { @posting.events.count } do
+        [ arguments, arguments.merge(comment: "Different reason") ].each do |retry_arguments|
+          result = call_tool("update_job_application_status", retry_arguments, token: token)
+          assert_equal "withdrawn", result.dig("structuredContent", "status")
+        end
+      end
+
+      event = @posting.events.find_by!(event_type: "withdrawn")
+      assert_equal Time.current, event.occurred_at
+      assert_equal({ "from" => "saved", "to" => "withdrawn", "updated_by_id" => users(:one).id, "note" => note }, event.metadata)
+
+      get career_job_application_path(@posting)
+      assert_response :success
+      assert_select "[id='#{ActionView::RecordIdentifier.dom_id(event)}']" do
+        assert_select "p", text: "Withdrawn"
+        assert_select "p", text: event.occurred_at.strftime("%Y-%m-%d %H:%M")
+        assert_select "p", text: /#{Regexp.escape(note)}/
+      end
+    end
+  end
+
+  test "status updates accept omitted and blank comments and reject non-string comments" do
+    token = connect
+    arguments = { id: @posting.id, status: "interviewing" }
+
+    assert_no_difference -> { @posting.events.count } do
+      response = rpc("tools/call", { name: "update_job_application_status", arguments: arguments.merge(comment: 42) }, token: token)
+      assert response.dig("result", "isError") || response.key?("error")
+    end
+    assert_equal "saved", @posting.reload.status
+
+    [ arguments, arguments.merge(status: "offer", comment: " \t ") ].each do |status_arguments|
+      assert_difference -> { @posting.events.count }, 1 do
+        result = call_tool("update_job_application_status", status_arguments, token: token)
+        assert_equal status_arguments.fetch(:status), result.dig("structuredContent", "status")
+      end
+      assert_not @posting.events.order(:id).last.metadata.key?("note")
+    end
   end
 
   test "does not expose associations with another household on a legacy posting" do

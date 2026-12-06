@@ -10,3 +10,9 @@
 - [X] T008 Implement the membership-owned MCP access-token model and migration; make MCP authentication accept it while preserving OAuth.
 - [X] T009 Test the Settings page, token creation, one-time display, revocation, and selected-household isolation.
 - [X] T010 Implement the Settings UI and RESTful token create/revoke resources; include ChatGPT Desktop configuration instructions.
+
+## Status update notes
+
+- [X] T011 [US5] Add failing request and model tests for status notes, retries, and rollback in `test/controllers/career/` and `test/models/career/job_application_writes_test.rb`.
+- [X] T012 [US5] Implement shared validation and persistence in `app/models/career/` and wire both Rails forms and `app/mcp/career/mcp_tools.rb` to the existing status workflow.
+- [X] T013 [US5] Run the Career tests and applicable lint checks. Document the optional tool input in `specs/004-career-mcp/quickstart.md`.
