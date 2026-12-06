@@ -40,6 +40,11 @@ module Career
       joins(:tasks).merge(Projects::Task.pending).distinct
     }
 
+    scope :filtered, lambda { |status: nil, priority: nil, source: nil, remote_type: nil, needs_action: false|
+      results = by_status(status).by_priority(priority).by_source(source).by_remote_type(remote_type)
+      needs_action ? results.needs_action : results
+    }
+
     def suggested_actions
       existing_keys = tasks.pending
         .where("metadata ->> 'source' = ?", "career_template")
