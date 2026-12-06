@@ -63,5 +63,13 @@ module Career
         errors.add(:company, "must belong to the same account")
       end
     end
+
+    def status_event_type
+      case status
+      when "applied", "rejected", "withdrawn", "ghosted" then status
+      when "offer" then "offer_received"
+      else "status_changed"
+      end
+    end
   end
 end

@@ -48,17 +48,6 @@ module Career
       def filtered_params
         params.except(:company_name)
       end
-
-      def status_event_type(status)
-        case status
-        when "applied" then "applied"
-        when "rejected" then "rejected"
-        when "offer" then "offer_received"
-        when "withdrawn" then "withdrawn"
-        when "ghosted" then "ghosted"
-        else "status_changed"
-        end
-      end
     end
   end
 end
