@@ -48,6 +48,9 @@ class Career::JobApplicationWritesTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) do
       application.record_submission!(actor: @user)
     end
+    assert_raises(ActiveRecord::RecordInvalid) do
+      application.reload.update_status!({ status: "applied" }, actor: @user, comment: "Application sent.")
+    end
     assert_equal "saved", application.reload.status
     assert_nil application.applied_on
     assert_equal [ "found" ], application.events.pluck(:event_type)

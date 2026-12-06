@@ -25,8 +25,8 @@ class Career::McpTools
       tool(:record_job_application_submission, "Record submission for a tracked posting. Use an ISO 8601 timestamp with offset or omit it to use the current time. Retries return the existing submission.", {
         id: ID, submitted_at: { type: "string", format: "date-time" }
       }, required: [ :id ], write: true),
-      tool(:update_job_application_status, "Change the status of a saved posting or application using the tracker workflow.", {
-        id: ID, status: statuses
+      tool(:update_job_application_status, "Change the status of a saved posting or application and optionally add a note to the timeline entry.", {
+        id: ID, status: statuses, comment: { type: "string" }
       }, required: [ :id, :status ], write: true)
     ]
   end
@@ -106,9 +106,9 @@ class Career::McpTools
     write_summary(record).merge(submission(record))
   end
 
-  def update_job_application_status(id:, status:)
+  def update_job_application_status(id:, status:, comment: nil)
     record = applications.find(id)
-    record.update_status!({ status: status }, actor: @membership.user)
+    record.update_status!({ status: status }, actor: @membership.user, comment: comment)
     write_summary(record)
   end
 

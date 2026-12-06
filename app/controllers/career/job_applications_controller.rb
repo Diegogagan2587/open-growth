@@ -62,7 +62,8 @@ module Career
       result = Career::JobApplications::UpdateStatusService.call(
         job_application: @job_application,
         actor: Current.user,
-        params: attrs
+        params: attrs,
+        comment: params[:career_job_application][:comment]
       )
 
       if result.success?
