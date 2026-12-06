@@ -11,12 +11,8 @@ module Career
 
       @job_applications = Career::JobApplication.for_account(Current.account)
         .includes(:company)
-        .by_status(@status)
-        .by_priority(@priority)
-        .by_source(@source)
-        .by_remote_type(@remote_type)
-      @job_applications = @job_applications.needs_action if @needs_action
-      @job_applications = @job_applications.recent_first
+        .filtered(status: @status, priority: @priority, source: @source, remote_type: @remote_type, needs_action: @needs_action)
+        .recent_first
 
       @sources = Career::JobApplication.for_account(Current.account).where.not(source: [ nil, "" ]).distinct.order(:source).pluck(:source)
       @remote_types = Career::JobApplication.for_account(Current.account).where.not(remote_type: [ nil, "" ]).distinct.order(:remote_type).pluck(:remote_type)

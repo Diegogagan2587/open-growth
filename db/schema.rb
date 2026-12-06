@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -136,6 +136,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
     t.index ["account_id", "status"], name: "index_career_job_applications_on_account_id_and_status"
     t.index ["account_id"], name: "index_career_job_applications_on_account_id"
     t.index ["career_company_id"], name: "index_career_job_applications_on_career_company_id"
+  end
+
+  create_table "career_mcp_access_tokens", force: :cascade do |t|
+    t.bigint "account_membership_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "token_prefix", null: false
+    t.string "scopes", null: false
+    t.string "audience", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_membership_id"], name: "index_career_mcp_access_tokens_on_account_membership_id"
+    t.index ["token_digest"], name: "index_career_mcp_access_tokens_on_token_digest", unique: true
   end
 
   create_table "career_profile_links", force: :cascade do |t|
@@ -418,7 +433,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
     t.date "first_payment_date"
     t.decimal "disbursement_fee_amount", precision: 12, scale: 2, default: "0.0", null: false
     t.bigint "disbursement_fee_entry_id"
+    t.bigint "activation_expense_entry_id"
     t.index ["account_id"], name: "index_financial_loans_on_account_id"
+    t.index ["activation_expense_entry_id"], name: "index_financial_loans_on_activation_expense_entry_id", unique: true
     t.index ["destination_asset_id"], name: "index_financial_loans_on_destination_asset_id"
     t.index ["destination_liability_id"], name: "index_financial_loans_on_destination_liability_id"
     t.index ["disbursement_fee_entry_id"], name: "index_financial_loans_on_disbursement_fee_entry_id"
@@ -620,6 +637,51 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
     t.index ["account_id"], name: "index_meetings_on_account_id"
     t.index ["meetingable_type", "meetingable_id"], name: "index_meetings_on_meetingable"
     t.index ["start_time"], name: "index_meetings_on_start_time"
+  end
+
+  create_table "oauth_access_grants", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "resource_owner_id", null: false
+    t.string "token", null: false
+    t.integer "expires_in", null: false
+    t.text "redirect_uri", null: false
+    t.string "scopes", null: false
+    t.string "audience", null: false
+    t.string "code_challenge", null: false
+    t.string "code_challenge_method", null: false
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
+    t.index ["application_id"], name: "index_oauth_access_grants_on_application_id"
+    t.index ["resource_owner_id"], name: "index_oauth_access_grants_on_resource_owner_id"
+    t.index ["token"], name: "index_oauth_access_grants_on_token", unique: true
+  end
+
+  create_table "oauth_access_tokens", force: :cascade do |t|
+    t.bigint "application_id", null: false
+    t.bigint "resource_owner_id", null: false
+    t.string "token", null: false
+    t.string "refresh_token"
+    t.integer "expires_in", null: false
+    t.string "scopes", null: false
+    t.string "audience", null: false
+    t.datetime "created_at", null: false
+    t.datetime "revoked_at"
+    t.index ["application_id"], name: "index_oauth_access_tokens_on_application_id"
+    t.index ["refresh_token"], name: "index_oauth_access_tokens_on_refresh_token", unique: true
+    t.index ["resource_owner_id"], name: "index_oauth_access_tokens_on_resource_owner_id"
+    t.index ["token"], name: "index_oauth_access_tokens_on_token", unique: true
+  end
+
+  create_table "oauth_applications", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "uid", null: false
+    t.string "secret"
+    t.text "redirect_uri", null: false
+    t.string "scopes", default: "", null: false
+    t.boolean "confidential", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["uid"], name: "index_oauth_applications_on_uid", unique: true
   end
 
   create_table "planned_expenses", force: :cascade do |t|
@@ -881,6 +943,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
   add_foreign_key "career_events", "career_job_applications"
   add_foreign_key "career_job_applications", "accounts"
   add_foreign_key "career_job_applications", "career_companies"
+  add_foreign_key "career_mcp_access_tokens", "account_memberships", on_delete: :cascade
   add_foreign_key "career_profile_links", "career_profiles"
   add_foreign_key "career_profiles", "accounts"
   add_foreign_key "categories", "accounts"
@@ -932,6 +995,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
   add_foreign_key "financial_loans", "financial_accounts", column: "destination_asset_id"
   add_foreign_key "financial_loans", "financial_accounts", column: "destination_liability_id"
   add_foreign_key "financial_loans", "financial_accounts", column: "liability_id"
+  add_foreign_key "financial_loans", "financial_entries", column: "activation_expense_entry_id"
   add_foreign_key "financial_loans", "financial_entries", column: "disbursement_fee_entry_id"
   add_foreign_key "habit_check_ins", "habits"
   add_foreign_key "habit_level_goals", "habit_skills", column: "skill_id"
@@ -957,6 +1021,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000000) do
   add_foreign_key "loan_payment_schedules", "accounts"
   add_foreign_key "loan_payment_schedules", "income_events", column: "loan_id"
   add_foreign_key "meetings", "accounts"
+  add_foreign_key "oauth_access_grants", "account_memberships", column: "resource_owner_id", on_delete: :cascade
+  add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id", on_delete: :cascade
+  add_foreign_key "oauth_access_tokens", "account_memberships", column: "resource_owner_id", on_delete: :cascade
+  add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id", on_delete: :cascade
   add_foreign_key "planned_expenses", "accounts"
   add_foreign_key "planned_expenses", "categories"
   add_foreign_key "planned_expenses", "expense_templates"

@@ -1,0 +1,314 @@
+require "test_helper"
+
+class Career::McpControllerTest < ActionDispatch::IntegrationTest
+  ENDPOINT = "/mcp/career"
+  RESOURCE = "https://dashboard.dvloper-z.com#{ENDPOINT}"
+  REDIRECT_URI = "http://localhost:8765/callback"
+  VERIFIER = "a" * 43
+  PROTOCOL = "2025-11-25"
+
+  setup do
+    host! "dashboard.dvloper-z.com"
+    @client = Doorkeeper::Application.create!(
+      name: "Test MCP client", redirect_uri: REDIRECT_URI, confidential: false, scopes: "career:read career:write"
+    )
+    @posting = create_posting(accounts(:one), "Rails Engineer")
+    @other_posting = create_posting(accounts(:two), "Private opportunity")
+  end
+
+  test "routes MCP requests to the career MCP controller" do
+    { post: "create", get: "show", delete: "destroy" }.each do |method, action|
+      assert_recognizes({ controller: "career/mcp", action: action }, { path: ENDPOINT, method: method })
+    end
+  end
+
+  test "publishes resource and authorization metadata and challenges unauthenticated callers" do
+    get "/.well-known/oauth-protected-resource/mcp/career"
+    assert_response :success
+    assert_equal RESOURCE, response.parsed_body.fetch("resource")
+
+    get "/.well-known/oauth-authorization-server"
+    assert_response :success
+    assert_equal [ "S256" ], response.parsed_body.fetch("code_challenge_methods_supported")
+
+    rpc("initialize", {}, token: nil)
+    assert_response :unauthorized
+    assert_match %r{resource_metadata="https://dashboard.dvloper-z.com/\.well-known/}, response.headers["WWW-Authenticate"]
+  end
+
+  test "uses Rails login and binds consent to the approved household" do
+    get "/oauth/authorize", params: authorization_params
+    assert_redirected_to new_session_path
+
+    second_membership = AccountMembership.create!(user: users(:one), account: accounts(:two), role: "member")
+    sign_in_as(users(:one), accounts(:one))
+    get "/oauth/authorize", params: authorization_params
+    assert_response :success
+    assert_select "main", text: /Test Account 1/
+    consent = css_select("input[name=consent]").first["value"]
+
+    post account_switch_path, params: { account_id: second_membership.account_id }
+    post "/oauth/authorize", params: { consent: consent }
+    assert_response :forbidden
+
+    token = connect(scopes: "career:read", account: accounts(:two))
+    assert_equal @other_posting.id, call_tool("get_job_application", { id: @other_posting.id }, token: token).dig("structuredContent", "id")
+    assert call_tool("get_job_application", { id: @posting.id }, token: token).fetch("isError")
+
+    second_membership.destroy!
+    rpc("tools/list", {}, token: token)
+    assert_response :unauthorized
+  end
+
+  test "rejects an unregistered callback and invalid resource or PKCE method" do
+    sign_in_as(users(:one), accounts(:one))
+
+    get "/oauth/authorize", params: authorization_params.merge(redirect_uri: "http://localhost:8766/callback")
+    assert_response :bad_request
+
+    get "/oauth/authorize", params: authorization_params.merge(resource: "https://example.org")
+    assert_response :bad_request
+
+    get "/oauth/authorize", params: authorization_params.merge(code_challenge_method: "plain")
+    assert_response :bad_request
+  end
+
+  test "exchanges a code once with PKCE and refreshes and revokes the scoped credential" do
+    code = authorize_code
+    exchange_code(code, code_verifier: "b" * 43)
+    assert_response :bad_request
+    exchange_code(code, resource: "https://example.org")
+    assert_response :bad_request
+
+    exchange_code(code)
+    assert_response :success
+    credentials = response.parsed_body
+
+    exchange_code(code)
+    assert_response :bad_request
+
+    post "/oauth/token", params: { grant_type: "refresh_token", refresh_token: credentials.fetch("refresh_token"), client_id: @client.uid, resource: RESOURCE }
+    assert_response :success
+    refreshed = response.parsed_body.fetch("access_token")
+    rpc("tools/list", {}, token: refreshed)
+    assert_response :success
+
+    post "/oauth/revoke", params: { token: refreshed, client_id: @client.uid }
+    assert_response :success
+    rpc("tools/list", {}, token: refreshed)
+    assert_response :unauthorized
+  end
+
+  test "negotiates MCP, lists tool schemas, and reads an existing posting without creating anything" do
+    token = connect
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
+      result = rpc("initialize", { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "integration", version: "1" } }, token: token)
+      assert_equal PROTOCOL, result.dig("result", "protocolVersion")
+
+      rpc("notifications/initialized", {}, token: token, id: nil)
+      assert_response :accepted
+
+      tools = rpc("tools/list", {}, token: token).dig("result", "tools")
+      assert_equal 5, tools.size
+      assert tools.all? { |tool| tool["description"].present? && tool.dig("inputSchema", "type") == "object" }
+      assert_equal %w[get_job_application list_job_applications], tools.select { |tool| tool.dig("annotations", "readOnlyHint") }.pluck("name").sort
+
+      list = call_tool("list_job_applications", { status: "saved", limit: 1 }, token: token)
+      assert_equal [ @posting.id ], list.dig("structuredContent", "job_applications").pluck("id")
+      detail = call_tool("get_job_application", { id: @posting.id }, token: token)
+      assert_equal @posting.id, detail.dig("structuredContent", "id")
+      assert_equal "https://dashboard.dvloper-z.com/career/job_applications/#{@posting.id}", detail.dig("structuredContent", "record_url")
+    end
+  end
+
+  test "authenticates a read-only token issued from settings and scopes it to one household" do
+    credential = Career::McpAccessToken.issue!(
+      account_membership: account_memberships(:one),
+      name: "ChatGPT Desktop",
+      scopes: [ "career:read" ],
+      audience: RESOURCE
+    )
+
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
+      listing = call_tool("list_job_applications", {}, token: credential.plaintext_token)
+      assert_equal [ @posting.id ], listing.dig("structuredContent", "job_applications").pluck("id")
+
+      other_household = call_tool("get_job_application", { id: @other_posting.id }, token: credential.plaintext_token)
+      assert other_household.fetch("isError")
+
+      denied_write = call_tool("save_job_posting", {
+        company_name: "Acme", role_title: "Engineer", job_url: "https://example.org/new"
+      }, token: credential.plaintext_token)
+      assert denied_write.fetch("isError")
+    end
+  end
+
+  test "denies browser origin, cookie-only, insufficient scope, and cross-account writes" do
+    token = connect(scopes: "career:read")
+    rpc("tools/list", {}, token: token, headers: { "Origin" => "https://other.example" })
+    assert_response :forbidden
+    rpc("tools/list", {}, token: nil)
+    assert_response :unauthorized
+
+    rejected = call_tool("save_job_posting", { company_name: "Acme", role_title: "Engineer", job_url: "https://example.org/new" }, token: token)
+    assert rejected.fetch("isError")
+    assert rejected.dig("_meta", "mcp/www_authenticate").present?
+
+    full_token = connect
+    assert call_tool("record_job_application_submission", { id: @other_posting.id }, token: full_token).fetch("isError")
+    assert call_tool("update_job_application_status", { id: @other_posting.id, status: "interviewing" }, token: full_token).fetch("isError")
+    assert_equal "saved", @other_posting.reload.status
+  end
+
+  test "does not expose associations with another household on a legacy posting" do
+    @posting.update_column(:career_company_id, @other_posting.career_company_id)
+    token = connect
+
+    listing = call_tool("list_job_applications", {}, token: token).dig("structuredContent", "job_applications")
+    assert_nil listing.first.fetch("company_name")
+    detail = call_tool("get_job_application", { id: @posting.id }, token: token).fetch("structuredContent")
+    assert_nil detail.fetch("company_name")
+  end
+
+  test "reuses existing URLs and preserves date-only legacy submissions" do
+    @posting.update!(status: "interviewing", applied_on: Date.new(2026, 10, 3))
+    token = connect
+
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
+      saved = call_tool("save_job_posting", {
+        company_name: "Acme", role_title: "Engineer", job_url: "https://EXAMPLE.org:443/existing#details"
+      }, token: token).fetch("structuredContent")
+      assert_equal @posting.id, saved.fetch("id")
+
+      submission = call_tool("record_job_application_submission", { id: @posting.id }, token: token).fetch("structuredContent")
+      assert_equal "interviewing", submission.fetch("status")
+      assert_equal "2026-10-03", submission.fetch("applied_on")
+      assert_nil submission.fetch("submitted_at")
+    end
+  end
+
+  test "rejects invalid posting and submission dates before writing" do
+    token = connect
+
+    assert_no_difference [ "Career::JobApplication.count", "Career::Event.count" ] do
+      posting = call_tool("save_job_posting", {
+        company_name: "Acme", role_title: "Engineer", job_url: "https://example.org/new", found_on: "2026-02-30"
+      }, token: token)
+      assert posting.fetch("isError")
+
+      %w[2026-10-03T12:30:00 2026-02-30T12:30:00Z 2026-10-03T12:30:00+25:00].each do |invalid_timestamp|
+        submission = call_tool("record_job_application_submission", {
+          id: @posting.id, submitted_at: invalid_timestamp
+        }, token: token)
+        assert submission.fetch("isError")
+      end
+    end
+
+    assert_equal "saved", @posting.reload.status
+    assert_nil @posting.applied_on
+  end
+
+  test "limits tool calls for a household membership" do
+    token = connect
+    previous_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+
+    freeze_time do
+      120.times { call_tool("list_job_applications", { limit: 1 }, token: token) }
+      limited = call_tool("list_job_applications", { limit: 1 }, token: token)
+
+      assert limited.fetch("isError")
+      assert_match(/Too many career tool calls/, limited.dig("content", 0, "text"))
+    end
+  ensure
+    Rails.cache = previous_cache if previous_cache
+  end
+
+  test "saves and submits idempotently and uses normal status validation" do
+    token = connect
+    params = { company_name: "Example", role_title: "Platform Engineer", job_url: "https://EXAMPLE.org:443/roles/1?job=42#description", fit_score: 90 }
+    first = nil
+    assert_difference [ "Career::JobApplication.count", "Career::Event.count" ], 1 do
+      first = call_tool("save_job_posting", params, token: token).fetch("structuredContent")
+      retry_result = call_tool("save_job_posting", params.merge(job_url: "https://example.org/roles/1?job=42", notes: "retry"), token: token)
+      assert_equal first, retry_result.fetch("structuredContent")
+    end
+    assert_equal "saved", first.fetch("status")
+    record = Career::JobApplication.find(first.fetch("id"))
+    assert_nil record.applied_on
+    assert_nil record.notes
+
+    assert_difference "Career::Event.where(event_type: 'applied').count", 1 do
+      submission = call_tool("record_job_application_submission", { id: record.id, submitted_at: "2026-10-03T12:30:00-06:00" }, token: token).fetch("structuredContent")
+      assert_equal record.id, submission.fetch("id")
+      assert_equal "applied", submission.fetch("status")
+      assert_equal "2026-10-03T18:30:00Z", submission.fetch("submitted_at")
+
+      invalid = call_tool("update_job_application_status", { id: record.id, status: "unsupported" }, token: token)
+      assert invalid.fetch("isError")
+      assert_equal "applied", record.reload.status
+
+      call_tool("update_job_application_status", { id: record.id, status: "interviewing" }, token: token)
+      repeat = call_tool("record_job_application_submission", { id: record.id }, token: token).fetch("structuredContent")
+      assert_equal "interviewing", repeat.fetch("status")
+      assert_equal submission.fetch("submitted_at"), repeat.fetch("submitted_at")
+    end
+  end
+
+  private
+
+  def create_posting(account, title)
+    company = Career::Company.create!(account: account, name: "Acme")
+    Career::JobApplication.create!(account: account, company: company, role_title: title, job_url: "https://example.org/existing")
+  end
+
+  def authorization_params
+    {
+      client_id: @client.uid, redirect_uri: REDIRECT_URI, response_type: "code",
+      resource: RESOURCE, scope: "career:read career:write", state: "client-state",
+      code_challenge: Base64.urlsafe_encode64(Digest::SHA256.digest(VERIFIER), padding: false), code_challenge_method: "S256"
+    }
+  end
+
+  def authorize_code(scopes: "career:read career:write", account: accounts(:one))
+    sign_in_as(users(:one), account)
+    get "/oauth/authorize", params: authorization_params.merge(scope: scopes)
+    assert_response :success
+    consent = css_select("input[name=consent]").first["value"]
+    post "/oauth/authorize", params: { consent: consent }
+    assert_response :redirect
+    callback = URI.parse(response.location)
+    assert_equal REDIRECT_URI, callback.dup.tap { |uri| uri.query = nil }.to_s
+    query = Rack::Utils.parse_query(callback.query)
+    assert_equal "client-state", query.fetch("state")
+    query.fetch("code")
+  end
+
+  def connect(**options)
+    exchange_code(authorize_code(**options))
+    assert_response :success
+    response.parsed_body.fetch("access_token")
+  end
+
+  def exchange_code(code, **options)
+    post "/oauth/token", params: {
+      grant_type: "authorization_code", client_id: @client.uid, redirect_uri: REDIRECT_URI,
+      code: code, code_verifier: VERIFIER, resource: RESOURCE
+    }.merge(options)
+  end
+
+  def call_tool(name, arguments, token:)
+    rpc("tools/call", { name: name, arguments: arguments }, token: token).fetch("result")
+  end
+
+  def rpc(method, params, token:, id: 1, headers: {})
+    payload = { jsonrpc: "2.0", method: method, params: params }
+    payload[:id] = id if id
+    post ENDPOINT, params: payload.to_json, headers: {
+      "Authorization" => ("Bearer #{token}" if token),
+      "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
+      "MCP-Protocol-Version" => PROTOCOL
+    }.compact.merge(headers)
+    response.parsed_body
+  end
+end

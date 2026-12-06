@@ -1,5 +1,8 @@
 source "https://rubygems.org"
 
+gem "doorkeeper", "~> 5.9.10"
+gem "mcp", "~> 1.13"
+
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.4"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]

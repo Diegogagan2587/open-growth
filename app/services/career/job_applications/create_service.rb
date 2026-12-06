@@ -16,7 +16,7 @@ module Career
       def call
         job_application = nil
 
-        ActiveRecord::Base.transaction do
+        Career::JobApplication.transaction(requires_new: true) do
           company = find_or_create_company!
           if company.nil?
             temp_job_application = Career::JobApplication.new
@@ -29,9 +29,7 @@ module Career
           job_application.company = company
           job_application.found_on ||= Date.current
 
-          unless job_application.save
-            return Result.new(false, job_application, job_application.errors.full_messages)
-          end
+          job_application.save!
 
           Career::Event.create!(
             account: account,
@@ -47,7 +45,7 @@ module Career
 
         Result.new(true, job_application, [])
       rescue ActiveRecord::RecordInvalid => e
-        Result.new(false, job_application, [ e.message ])
+        Result.new(false, job_application, e.record == job_application ? job_application.errors.full_messages : [ e.message ])
       end
 
       private

@@ -1,0 +1,161 @@
+class Career::McpTools
+  STRING = { type: "string", minLength: 1, maxLength: 255 }.freeze
+  TEXT = { type: "string", maxLength: 20_000 }.freeze
+  SALARY = { type: "integer", minimum: -(2**31), maximum: 2**31 - 1 }.freeze
+  ID = { type: "integer", minimum: 1, maximum: 2**63 - 1 }.freeze
+  CALLS_PER_MINUTE = 120
+
+  def self.definitions
+    statuses = { type: "string", enum: Career::JobApplication::STATUSES }
+    priorities = { type: "string", enum: Career::JobApplication.priorities.keys }
+
+    [
+      tool(:list_job_applications, "List saved postings and applications. Filter by status, priority, source, remote type, or pending action.", {
+        status: statuses, priority: priorities, source: STRING, remote_type: STRING, needs_action: { type: "boolean" },
+        limit: { type: "integer", minimum: 1, maximum: 50, default: 20 },
+        offset: { type: "integer", minimum: 0, maximum: 2**31 - 51, default: 0 }
+      }),
+      tool(:get_job_application, "Read posting details, current application status, and any recorded submission by tracker ID.", { id: ID }, required: [ :id ]),
+      tool(:save_job_posting, "Save a discovered posting in the Saved status. Retries by posting URL return the existing record.", {
+        company_name: STRING, role_title: STRING, job_url: { type: "string", minLength: 1, maxLength: 4_096 },
+        source: STRING, remote_type: STRING, location: STRING, salary_min: SALARY, salary_max: SALARY,
+        currency: { type: "string", minLength: 1, maxLength: 3 }, fit_score: { type: "integer", minimum: 0, maximum: 100 },
+        priority: priorities, found_on: { type: "string", format: "date" }, notes: TEXT, job_description: TEXT
+      }, required: [ :company_name, :role_title, :job_url ], write: true),
+      tool(:record_job_application_submission, "Record submission for a tracked posting. Use an ISO 8601 timestamp with offset or omit it to use the current time. Retries return the existing submission.", {
+        id: ID, submitted_at: { type: "string", format: "date-time" }
+      }, required: [ :id ], write: true),
+      tool(:update_job_application_status, "Change the status of a saved posting or application using the tracker workflow.", {
+        id: ID, status: statuses
+      }, required: [ :id, :status ], write: true)
+    ]
+  end
+
+  def self.tool(name, description, properties, required: [], write: false)
+    configuration = Career::McpConfiguration
+    scopes = write ? configuration::SCOPES : [ configuration::READ ]
+    security = [ { type: "oauth2", scopes: scopes } ]
+    MCP::Tool.define(
+      name: name.to_s, description: description,
+      input_schema: { properties: properties, required: required, additionalProperties: false },
+      annotations: { read_only_hint: !write, idempotent_hint: true, destructive_hint: name == :update_job_application_status, open_world_hint: false },
+      meta: { securitySchemes: security }
+    ) do |server_context:, **args|
+      Career::McpTools.new(server_context.auth_info).call(name, scopes, args)
+    end.tap do |definition|
+      definition.define_singleton_method(:to_h) { super().merge(securitySchemes: security) }
+    end
+  end
+  private_class_method :tool
+
+  def initialize(auth)
+    @auth = auth
+  end
+
+  def call(name, scopes, args)
+    return insufficient_scope(scopes) unless scopes.all? { |scope| @auth&.scope?(scope) }
+
+    @membership = AccountMembership.find(@auth.subject)
+    return error("Too many career tool calls. Try again in a minute.") if rate_limited?
+
+    MCP::Tool::Response.new(structured_content: send(name, **args))
+  rescue ActiveRecord::RecordNotFound
+    error("Job application not found.")
+  rescue ActiveRecord::RecordInvalid => e
+    error(e.record.errors.full_messages.to_sentence)
+  rescue ArgumentError => e
+    error(e.message)
+  end
+
+  private
+
+  def rate_limited?
+    minute = Time.current.to_i / 60
+    key = "career/mcp/tools/#{@membership.id}/#{minute}"
+    Rails.cache.increment(key, 1, expires_in: 1.minute).to_i > CALLS_PER_MINUTE
+  end
+
+  def list_job_applications(limit: 20, offset: 0, **filters)
+    records = applications.filtered(**filters).recent_first.limit(limit + 1).offset(offset).to_a
+    records_on_page = records.first(limit)
+    company_names = Career::Company.for_account(@membership.account)
+      .where(id: records_on_page.map(&:career_company_id)).pluck(:id, :name).to_h
+    page = records_on_page.map { |record| posting_summary(record, company_name: company_names[record.career_company_id]) }
+    { job_applications: page, next_offset: (offset + limit if records.length > limit) }
+  end
+
+  def get_job_application(id:)
+    record = applications.find(id)
+    company_name = Career::Company.for_account(@membership.account).where(id: record.career_company_id).pick(:name)
+    posting_summary(record, company_name: company_name).merge(
+      submission(record), record.slice(:source, :remote_type, :location, :salary_min, :salary_max, :priority, :fit_score, :found_on, :job_description, :notes),
+      currency: record.salary_currency
+    )
+  end
+
+  def save_job_posting(**params)
+    params[:found_on] = parse_found_on(params[:found_on]) if params.key?(:found_on)
+    record = Career::JobApplication.save_discovered_posting(account: @membership.account, user: @membership.user, params: params)
+    write_summary(record)
+  end
+
+  def record_job_application_submission(id:, submitted_at: nil)
+    record = applications.find(id)
+    timestamp = parse_submission_timestamp(submitted_at) if submitted_at
+    record.record_submission!(actor: @membership.user, submitted_at: timestamp)
+    write_summary(record).merge(submission(record))
+  end
+
+  def update_job_application_status(id:, status:)
+    record = applications.find(id)
+    record.update_status!({ status: status }, actor: @membership.user)
+    write_summary(record)
+  end
+
+  def parse_found_on(value)
+    date = Date.iso8601(value)
+    raise Date::Error unless date.iso8601 == value
+
+    date
+  rescue Date::Error
+    raise ArgumentError, "Provide a valid found_on date in YYYY-MM-DD format."
+  end
+
+  def parse_submission_timestamp(value)
+    raise Date::Error unless value.match?(/(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)\z/)
+
+    DateTime.rfc3339(value).to_time
+  rescue Date::Error
+    raise ArgumentError, "Provide a valid ISO 8601 submission timestamp with an offset."
+  end
+
+  def applications
+    Career::JobApplication.for_account(@membership.account)
+  end
+
+  def write_summary(record)
+    path = Rails.application.routes.url_helpers.career_job_application_path(record)
+    { id: record.id, status: record.status, record_url: "#{Career::McpConfiguration.origin}#{path}" }
+  end
+
+  def posting_summary(record, company_name:)
+    write_summary(record).merge(company_name: company_name, role_title: record.role_title, job_url: record.job_url)
+  end
+
+  def submission(record)
+    { applied_on: record.applied_on&.iso8601, submitted_at: record.submission_event&.occurred_at&.utc&.iso8601 }
+  end
+
+  def error(message, meta: nil)
+    MCP::Tool::Response.new([ { type: "text", text: message } ], error: true, meta: meta)
+  end
+
+  def insufficient_scope(scopes)
+    message = "Reconnect to authorize the required career permissions."
+    challenge = MCP::Server::OAuth::Challenge.build(
+      error: "insufficient_scope", error_description: message, scope: scopes.join(" "),
+      resource_metadata: Career::McpConfiguration.resource_metadata.well_known_url
+    )
+    error(message, meta: { "mcp/www_authenticate" => [ challenge ] })
+  end
+end
