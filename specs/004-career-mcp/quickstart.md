@@ -1,0 +1,53 @@
+# Connect to the career tracker
+
+The production endpoint is `https://dashboard.dvloper-z.com/mcp/career`. It uses Streamable HTTP and OAuth 2.0 authorization code with S256 PKCE. Sign in to Open Budget and approve the household shown on the consent page.
+
+## Deploy and register the clients
+
+Merging into `main` triggers the GitHub webhook for the existing Coolify application. Confirm the deployment for that commit succeeds using the repository Dockerfile. The Rails container entrypoint runs `db:prepare` against the configured databases. The OAuth tables are added to the primary database, and the queue and other database containers keep their existing configuration. The public domain must forward the `Authorization` header and serve `/mcp/career`, `/oauth/*`, and the OAuth metadata under `/.well-known/` over HTTPS. The app uses the production origin above by default. Set `OPEN_BUDGET_MCP_ORIGIN` to the scheme and host, with no trailing slash, for any deployment using a different origin.
+
+Register each OAuth client with its exact callback in a private production Rails console. These registrations enable both reading and writing. To provision read-only access, use `scopes: "career:read"`.
+
+```ruby
+chatgpt = Doorkeeper::Application.create!(
+  name: "ChatGPT",
+  redirect_uri: "<exact HTTPS redirect URI shown in ChatGPT>",
+  scopes: "career:read career:write",
+  confidential: true
+)
+claude = Doorkeeper::Application.create!(
+  name: "Claude Code",
+  redirect_uri: "http://localhost:8765/callback",
+  scopes: "career:read career:write",
+  confidential: false
+)
+```
+
+The client IDs are `chatgpt.uid` and `claude.uid`. Copy `chatgpt.plaintext_secret` from the creation session directly into the client's secret field or your secret manager. The database stores hashes. To disconnect a client for one household, revoke the grants and tokens for that registration and membership. Removing an account membership also removes its grants and tokens.
+
+## ChatGPT web
+
+Open **Plugins → Add custom MCP server** in a workspace that allows custom MCP servers. Enter the endpoint, choose OAuth authentication, and configure the registered ChatGPT client ID and secret. Use the exact production callback shown in the server's management page when registering the client. Install the plugin, open it in a conversation, and authorize it through the Open Budget sign-in and consent screens. [ChatGPT documentation](https://developers.openai.com/api/docs/guides/custom-mcp-server) · [OAuth callback documentation](https://developers.openai.com/plugins/build/auth#redirect-url)
+
+## Claude Code
+
+```bash
+claude mcp add --transport http --client-id <CLAUDE_CLIENT_ID> --callback-port 8765 open-budget-career https://dashboard.dvloper-z.com/mcp/career
+```
+
+Run `/mcp` in Claude Code to sign in and approve the household. Use the same callback port in the command and the server registration. [Claude Code documentation](https://code.claude.com/docs/en/mcp#use-pre-configured-oauth-credentials)
+
+## First connection check
+
+After deployment, the public OAuth metadata route at `/.well-known/oauth-protected-resource/mcp/career` should return HTTP 200. An MCP request without an access token should return HTTP 401 with a `WWW-Authenticate` header.
+
+Connect an authorized client and discover the tools, then call `list_job_applications` with `{"limit":1}`. Pass the returned ID to `get_job_application`. A suitable prompt is “List the Open Budget career tools, then show one posting already in my tracker. Use read-only tools.” If the household has zero records, the list returns empty.
+
+- `list_job_applications` and `get_job_application` read existing records.
+- `save_job_posting`, `record_job_application_submission`, and `update_job_application_status` write to the tracker.
+
+Tool calls are limited to 120 per minute per household membership.
+
+Posting retries match normalized URLs within the household. Hash routes such as `#/jobs/42` are part of the posting URL. Recording a submission moves a saved or researching posting to Applied and preserves a status it has already reached later in the workflow. Submission retries return the original date and timestamp, along with the current status.
+
+ChatGPT and Claude Code store their OAuth tokens through their normal sign-in flows. For an OpenAI Responses API integration, authorize an OAuth client separately and load its short-lived access token from a secret manager into `OPEN_BUDGET_MCP_ACCESS_TOKEN`. Pass that variable's value as the MCP tool's `authorization` field on each request and refresh through OAuth when it expires. [Responses API documentation](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#authorizing-a-connector)
