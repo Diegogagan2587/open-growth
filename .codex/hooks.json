@@ -7,7 +7,8 @@
           {
             "type": "command",
             "command": "ruby \"$(git rev-parse --show-toplevel)/.codex/hooks/enforce_migration_generator.rb\"",
-            "timeout": 5
+            "timeout": 5,
+            "statusMessage": "Checking Rails generator usage"
           }
         ]
       }
