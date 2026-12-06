@@ -39,7 +39,7 @@ module Career
     scope :by_remote_type, ->(remote_type) { remote_type.present? ? where(remote_type: remote_type) : all }
     scope :recent_first, -> { order(created_at: :desc, id: :desc) }
     scope :needs_action, lambda {
-      joins(:tasks).merge(Projects::Task.pending).distinct
+      joins(:tasks).merge(Projects::Task.pending).where("tasks.account_id = career_job_applications.account_id").distinct
     }
 
     scope :filtered, lambda { |status: nil, priority: nil, source: nil, remote_type: nil, needs_action: false|
