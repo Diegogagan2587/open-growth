@@ -8,6 +8,13 @@ class Career::McpTools
   def self.definitions
     statuses = { type: "string", enum: Career::JobApplication::STATUSES }
     priorities = { type: "string", enum: Career::JobApplication.priorities.keys }
+    posting_fields = {
+      company_name: STRING, role_title: STRING, job_url: { type: "string", minLength: 1, maxLength: 4_096 },
+      source: STRING, remote_type: STRING, location: STRING, salary_min: SALARY, salary_max: SALARY,
+      currency: { type: "string", minLength: 1, maxLength: 3 },
+      fit_score: { type: "integer", minimum: 0, maximum: 100, description: "Optional fit score from 0 to 100." },
+      priority: priorities, found_on: { type: "string", format: "date" }, notes: TEXT, job_description: TEXT
+    }
 
     [
       tool(:list_job_applications, "List saved postings and applications. Filter by status, priority, source, remote type, or pending action.", {
@@ -16,12 +23,8 @@ class Career::McpTools
         offset: { type: "integer", minimum: 0, maximum: 2**31 - 51, default: 0 }
       }),
       tool(:get_job_application, "Read posting details, current application status, and any recorded submission by tracker ID.", { id: ID }, required: [ :id ]),
-      tool(:save_job_posting, "Save a discovered posting in the Saved status. Retries by posting URL return the existing record.", {
-        company_name: STRING, role_title: STRING, job_url: { type: "string", minLength: 1, maxLength: 4_096 },
-        source: STRING, remote_type: STRING, location: STRING, salary_min: SALARY, salary_max: SALARY,
-        currency: { type: "string", minLength: 1, maxLength: 3 }, fit_score: { type: "integer", minimum: 0, maximum: 100 },
-        priority: priorities, found_on: { type: "string", format: "date" }, notes: TEXT, job_description: TEXT
-      }, required: [ :company_name, :role_title, :job_url ], write: true),
+      tool(:save_job_posting, "Save a discovered posting in the Saved status with optional details such as a fit score from 0 to 100. Retries by posting URL return the existing record.",
+        posting_fields, required: [ :company_name, :role_title, :job_url ], write: true),
       tool(:record_job_application_submission, "Record submission for a tracked posting. Use an ISO 8601 timestamp with offset or omit it to use the current time. Retries return the existing submission.", {
         id: ID, submitted_at: { type: "string", format: "date-time" }
       }, required: [ :id ], write: true),
