@@ -23,7 +23,7 @@
   --secondary: 35 19% 90%;
   --secondary-foreground: 240 3% 13%;
   --muted: 228 8% 87%;
-  --muted-foreground: 240 2% 57%;     /* #8E8E93 */
+  --muted-foreground: 240 4% 40%;
   --accent: 241 61% 59%;              /* #5856D6 */
   --accent-foreground: 210 40% 98%;
   --destructive: 3 100% 59%;          /* #FF3B30 */
@@ -35,7 +35,7 @@
   --success-foreground: 130 55% 12%;
   --warning: 35 100% 50%;             /* #FF9500 */
   --warning-foreground: 35 80% 12%;
-  --danger: 349 100% 59%;             /* #FF2D55 */
+  --danger: 349 78% 43%;
   --danger-foreground: 355 70% 96%;
   --secondary-accent: 198 71% 53%;    /* #34AADC */
   --secondary-accent-foreground: 198 70% 96%;

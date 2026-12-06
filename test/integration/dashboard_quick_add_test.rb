@@ -20,6 +20,34 @@ class DashboardIntegrationTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{quick_add_financial_online_path}']"
   end
 
+  test "financial follow-up describes skipping, links to the right lists, and offers undo" do
+    plan = Financial::Plan.find(income_events(:one).id)
+    transaction = plan.planned_transactions.create!(
+      account: @account, category: categories(:one), description: "Electricity bill",
+      amount: 25, due_date: Date.yesterday, status: "pending_to_pay"
+    )
+
+    get root_path
+    assert_select "main section[aria-labelledby='dashboard-money']" do
+      assert_select "a[href='#{finance_plans_path}']", text: "Financial plans"
+      assert_select "a[href='#{finance_planned_transactions_path}']", text: "Unassigned transactions"
+      assert_select "form[action='#{skip_finance_planned_transaction_path(transaction, return_to: "dashboard")}']" do |forms|
+        assert_match(/projected remaining balance/, forms.first["data-turbo-confirm"])
+        assert_select "button", text: "Skip"
+      end
+    end
+
+    patch skip_finance_planned_transaction_path(transaction, return_to: "dashboard")
+    assert_redirected_to root_path
+    assert transaction.reload.skipped?
+
+    follow_redirect!
+    assert_select "form[action='#{undo_skip_finance_planned_transaction_path(transaction)}'] button", text: "Undo skip"
+    patch undo_skip_finance_planned_transaction_path(transaction), headers: { "HTTP_REFERER" => root_url }
+    assert_redirected_to root_path
+    assert transaction.reload.pending?
+  end
+
   test "dashboard recurring tasks open details and can be marked done" do
     task = Projects::Task::Recurring.create!(
       account: @account,
