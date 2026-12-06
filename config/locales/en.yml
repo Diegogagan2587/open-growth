@@ -314,15 +314,18 @@ en:
 
   sessions:
     title: "Sign in"
-    email_placeholder: "Enter your email address"
-    password_placeholder: "Enter your password"
+    email_label: "Email address"
+    password_label: "Password"
+    show_password: "Show password"
+    show: "Show"
+    hide: "Hide"
     submit: "Sign in"
     forgot_password: "Forgot password?"
-    sign_up_link: "Don't have an account? Sign up"
+    no_account: "Don't have an account?"
     signed_in: "Signed in successfully!"
     signed_out: "Signed out successfully"
-    invalid_credentials: "Try another email address or password."
-    try_again_later: "Try again later."
+    invalid_credentials: "The email address or password didn't match. Check your details or reset your password."
+    try_again_later: "Too many sign-in attempts. Try again in a few minutes."
 
   registrations:
     title: "Sign up"
@@ -337,6 +340,7 @@ en:
 
   passwords:
     forgot_title: "Forgot your password?"
+    back_to_sign_in: "Back to sign in"
     email_placeholder: "Enter your email address"
     submit: "Email reset instructions"
     edit_title: "Update your password"

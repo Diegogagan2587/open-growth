@@ -6,12 +6,17 @@ class SessionsController < ApplicationController
   end
 
   def create
-    if user = User.authenticate_by(params.permit(:email_address, :password))
+    credentials = params.permit(:email_address, :password)
+
+    if user = User.authenticate_by(credentials)
       start_new_session_for user
       flash[:notice] = t("sessions.signed_in")
       redirect_to after_authentication_url
     else
-      redirect_to new_session_path, alert: "Try another email address or password."
+      email_address = credentials[:email_address].to_s
+      redirect_to new_session_path,
+        alert: t("sessions.invalid_credentials"),
+        flash: { sign_in_email: (email_address.presence if email_address.bytesize <= 254) }
     end
   end
 
