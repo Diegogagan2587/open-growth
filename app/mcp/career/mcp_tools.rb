@@ -25,6 +25,8 @@ class Career::McpTools
       tool(:get_job_application, "Read posting details, current application status, and any recorded submission by tracker ID.", { id: ID }, required: [ :id ]),
       tool(:save_job_posting, "Save a discovered posting in the Saved status with optional details such as a fit score from 0 to 100. Retries by posting URL return the existing record.",
         posting_fields, required: [ :company_name, :role_title, :job_url ], write: true),
+      tool(:update_job_application, "Edit posting details by tracker ID. Include only the fields to change, such as fit_score, job_description, or notes. Use the status or submission tool for those actions.",
+        { id: ID, **posting_fields }, required: [ :id ], write: true),
       tool(:record_job_application_submission, "Record submission for a tracked posting. Use an ISO 8601 timestamp with offset or omit it to use the current time. Retries return the existing submission.", {
         id: ID, submitted_at: { type: "string", format: "date-time" }
       }, required: [ :id ], write: true),
@@ -41,7 +43,7 @@ class Career::McpTools
     MCP::Tool.define(
       name: name.to_s, description: description,
       input_schema: { properties: properties, required: required, additionalProperties: false },
-      annotations: { read_only_hint: !write, idempotent_hint: true, destructive_hint: name == :update_job_application_status, open_world_hint: false },
+      annotations: { read_only_hint: !write, idempotent_hint: true, destructive_hint: name.in?([ :update_job_application, :update_job_application_status ]), open_world_hint: false },
       meta: { securitySchemes: security }
     ) do |server_context:, **args|
       Career::McpTools.new(server_context.auth_info).call(name, scopes, args)
@@ -99,6 +101,17 @@ class Career::McpTools
   def save_job_posting(**params)
     params[:found_on] = parse_found_on(params[:found_on]) if params.key?(:found_on)
     record = Career::JobApplication.save_discovered_posting(account: @membership.account, user: @membership.user, params: params)
+    write_summary(record)
+  end
+
+  def update_job_application(id:, **params)
+    record = applications.find(id)
+    params[:found_on] = parse_found_on(params[:found_on]) if params.key?(:found_on)
+    if params.key?(:job_url)
+      Career::JobApplication.normalized_posting_url!(params[:job_url])
+      params[:job_url] = params[:job_url].strip
+    end
+    record.update_status!(params, actor: @membership.user)
     write_summary(record)
   end
 
