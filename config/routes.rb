@@ -1,4 +1,11 @@
 Rails.application.routes.draw do
+  use_doorkeeper do
+    controllers authorizations: "career/oauth_authorizations", tokens: "career/oauth_tokens"
+    skip_controllers :applications, :authorized_applications, :token_info
+  end
+  get "/.well-known/oauth-authorization-server", to: "career/oauth_metadata#server"
+  get "/.well-known/oauth-protected-resource/mcp/career", to: "career/oauth_metadata#resource"
+  get "/.well-known/oauth-protected-resource", to: "career/oauth_metadata#resource"
   resource :mcp, path: "mcp/career", controller: "career/mcp", as: :mcp_career, only: [ :show, :create, :destroy ]
 
   resource :session
