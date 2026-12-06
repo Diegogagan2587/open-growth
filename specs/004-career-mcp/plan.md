@@ -5,3 +5,5 @@ Use the official Ruby MCP SDK with stateless Streamable HTTP. Keep Doorkeeper au
 Start with OAuth discovery and authenticated read tools using the tracker filters. Add write tools through the existing career create and status services. Serialize posting saves per account and submission per record. Keep status, dates, and events atomic. Add reversible OAuth migrations without rewriting tracker records.
 
 Drive changes with Rails model and controller tests. Verify discovery, membership and scope checks for both credential types, account isolation, token expiry/revocation, retries, status validation and event rollback. Run applicable CI checks and document ChatGPT Desktop bearer-token setup alongside OAuth clients. Verify the public endpoint with a read-only connection after deployment.
+
+Use `Career::JobApplication#update_status!` for status changes from both Rails forms and MCP. Store the optional note in the existing event metadata inside the current transaction. Let `Career::Event` validate string notes and remove blank values for both status events and manual events. The existing JSONB field requires no migration.

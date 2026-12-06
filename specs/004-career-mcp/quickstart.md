@@ -58,4 +58,6 @@ Tool calls are limited to 120 per minute per household membership.
 
 Posting retries match normalized URLs within the household. Hash routes such as `#/jobs/42` are part of the posting URL. Recording a submission moves a saved or researching posting to Applied and preserves a status it has already reached later in the workflow. Submission retries return the original date and timestamp, along with the current status.
 
+On a test record, call `update_job_application_status` with its `id`, a different `status`, and an optional `comment` string. Open the returned tracker URL and check that the note appears on the timestamped status event. Repeat the call and confirm the event still appears only once. You can also add the note using either Rails status form.
+
 ChatGPT and Claude Code store their OAuth tokens through their normal sign-in flows. For an OpenAI Responses API integration, authorize an OAuth client separately and load its short-lived access token from a secret manager into `OPEN_BUDGET_MCP_ACCESS_TOKEN`. Pass that variable's value as the MCP tool's `authorization` field on each request and refresh through OAuth when it expires. [Responses API documentation](https://developers.openai.com/api/docs/guides/tools-connectors-mcp#authorizing-a-connector)
