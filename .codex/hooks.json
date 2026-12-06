@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^(Bash|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ruby \"$(git rev-parse --show-toplevel)/.codex/hooks/enforce_migration_generator.rb\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "ruby \"$(git rev-parse --show-toplevel)/.codex/hooks/check_rails_style.rb\"",
+            "timeout": 60,
+            "statusMessage": "Checking Rails style"
+          }
+        ]
+      }
+    ]
+  }
+}
