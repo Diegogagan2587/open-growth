@@ -99,14 +99,14 @@ module Career
       end
     end
 
-    def update_status!(attributes, actor:)
+    def update_status!(attributes, actor:, comment: nil)
       with_lock(requires_new: true) do
         previous_status = status
         assign_attributes(attributes)
         changed_status = previous_status != status
         self.applied_on ||= Date.current if changed_status && status == "applied"
         save!
-        record_status_event!(status_event_type, previous_status: previous_status, actor: actor) if changed_status
+        record_status_event!(status_event_type, previous_status: previous_status, actor: actor, note: comment) if changed_status
       end
     end
 
@@ -129,12 +129,12 @@ module Career
 
     private
 
-    def record_status_event!(type, previous_status:, actor:, occurred_at: Time.current)
+    def record_status_event!(type, previous_status:, actor:, occurred_at: Time.current, note: nil)
       events.create!(
         account: account,
         event_type: type,
         occurred_at: occurred_at,
-        metadata: { from: previous_status, to: status, updated_by_id: actor&.id }.compact
+        metadata: { from: previous_status, to: status, updated_by_id: actor&.id, note: note }.compact
       )
     end
 
