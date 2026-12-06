@@ -103,7 +103,10 @@ module Career
     def update_status!(attributes, actor:, comment: nil)
       with_lock(requires_new: true) do
         previous_status = status
-        assign_attributes(attributes)
+        assign_attributes(attributes.except(:company_name))
+        if attributes[:company_name].present?
+          self.company = Career::Company.find_or_create_by_name!(account, attributes[:company_name])
+        end
         changed_status = previous_status != status
         self.applied_on ||= Date.current if changed_status && status == "applied"
         save!
