@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_024322) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -180,6 +180,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_000001) do
     t.text "unique_selling_point"
     t.datetime "updated_at", null: false
     t.string "website_url"
+    t.string "applicant_name"
+    t.jsonb "experience", default: {}, null: false
+    t.decimal "salary_ask_amount", precision: 14, scale: 2
+    t.string "salary_ask_currency"
+    t.string "salary_ask_period"
+    t.decimal "salary_floor_amount", precision: 14, scale: 2
+    t.string "salary_floor_currency"
+    t.string "salary_floor_period"
     t.index ["account_id"], name: "index_career_profiles_on_account_id", unique: true
   end
 
