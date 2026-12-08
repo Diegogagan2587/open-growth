@@ -109,9 +109,9 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
       assert_response :accepted
 
       tools = rpc("tools/list", {}, token: token).dig("result", "tools")
-      assert_equal 6, tools.size
+      assert_equal 7, tools.size
       assert tools.all? { |tool| tool["description"].present? && tool.dig("inputSchema", "type") == "object" }
-      assert_equal %w[get_job_application list_job_applications], tools.select { |tool| tool.dig("annotations", "readOnlyHint") }.pluck("name").sort
+      assert_equal %w[get_career_application_profile get_job_application list_job_applications], tools.select { |tool| tool.dig("annotations", "readOnlyHint") }.pluck("name").sort
       status_schema = tools.find { |tool| tool.fetch("name") == "update_job_application_status" }.fetch("inputSchema")
       assert_equal %w[id status], status_schema.fetch("required").sort
       assert_equal "string", status_schema.dig("properties", "comment", "type")
@@ -361,7 +361,137 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "application profile requires owner opt-in and returns both salary preferences" do
+    profile = accounts(:one).create_career_profile!(
+      applicant_name: "Alex Developer", email: "alex@example.test",
+      salary_ask_amount: "6432.50", salary_ask_currency: "USD", salary_ask_period: "month",
+      salary_floor_amount: "5100", salary_floor_currency: "USD", salary_floor_period: "month",
+      experience: { "production_jobs" => [], "paid_rails_roles" => [
+        { "role" => "Developer", "employer" => "Example", "started_on" => "2025-04" }
+      ] }
+    )
+    assert call_tool("get_career_application_profile", {}, token: connect).fetch("isError")
+    token = personal_token(accounts(:one), "career:read career:application")
+    data = call_tool("get_career_application_profile", {
+      job_id: @posting.id, fact_keys: [ "production_jobs", "paid_rails_roles", "Accessibility research" ]
+    }, token: token).fetch("structuredContent")
+    assert_equal profile.applicant_name, data.dig("contact", "applicant_name")
+    assert_equal "6432.50", data.dig("salary_ask", "amount")
+    assert_includes data.fetch("experience"), { "topic" => "Production jobs", "detail" => "No experience reported." }
+    role = data.fetch("experience").find { |entry| entry["engagement"] == "paid" }
+    assert_equal "Developer", role.fetch("detail")
+    assert_equal "Example", role.fetch("context")
+    assert_equal "2025-04", role.fetch("started_on")
+    assert_nil role["ended_on"]
+    assert_includes data.fetch("missing_facts"), "Accessibility research"
+    assert_not_includes data.fetch("missing_facts"), "paid_rails_roles"
+    assert_equal({ "amount" => "5100.00", "currency" => "USD", "period" => "month" }, data.fetch("private_minimum"))
+    assert call_tool("get_career_application_profile", { job_id: @other_posting.id }, token: token).fetch("isError")
+    memberships = users(:one).account_memberships
+    memberships.find_by!(account: accounts(:one)).update!(role: "member")
+    assert call_tool("get_career_application_profile", {}, token: token).fetch("isError")
+  end
+
+  test "owners can save and retrieve experience from any profession" do
+    account = accounts(:one)
+    sign_in_as(users(:one), account)
+    get career_profile_path
+    assert_response :success
+    assert_select "h2", text: "Experience"
+    assert_select "details:not([open]) > summary", text: "Compensation preferences"
+    assert_select "label[for='career_profile_applicant_name']", text: "Applicant name"
+    assert_equal "career_profile[applicant_name]", css_select("form[action='/career/profile'] input[type='text']").first["name"]
+    assert_select "summary", { text: "Paid Rails roles", count: 0 }
+
+    entry = {
+      topic: "Wayfinding design", context: "Public library renovation",
+      detail: "Designed accessible signs and tested them with visitors.", engagement: "paid",
+      started_on: "2024-07", ended_on: "2025-02"
+    }
+    patch career_profile_path, params: { career_profile: { applicant_name: "Alex" }, experience: { "0" => entry } }
+    assert_redirected_to career_profile_path
+    follow_redirect!
+    assert_select "input[value='Wayfinding design']"
+
+    token = personal_token(account, "career:read career:application")
+    data = call_tool("get_career_application_profile", {
+      job_id: @posting.id, fact_keys: [ "wayfinding design", "Exhibition lighting" ]
+    }, token: token).fetch("structuredContent")
+    assert_equal [ entry.stringify_keys ], data.fetch("experience")
+    assert_includes data.fetch("missing_facts"), "Exhibition lighting"
+    assert_not_includes data.fetch("missing_facts"), "wayfinding design"
+    assert_not_includes data.fetch("missing_facts"), "paid_rails_roles"
+  end
+
+  test "profile editing uses the role in the selected account" do
+    account = accounts(:two)
+    AccountMembership.create!(account: account, user: users(:one), role: "member")
+    profile = account.create_career_profile!(applicant_name: "Account owner")
+    sign_in_as(users(:one), account)
+
+    get career_profile_path
+    assert_response :success
+    assert_select "input[name='career_profile[applicant_name]']", count: 0
+
+    patch career_profile_path, params: {
+      career_profile: { applicant_name: "Attempted edit", notes: "Shared notes" },
+      experience: { "0" => { topic: "Attempted entry" } }
+    }
+    assert_redirected_to career_profile_path
+    assert_equal "Account owner", profile.reload.applicant_name
+    assert_equal "Shared notes", profile.notes
+    assert_empty profile.experience_entries
+  end
+
+  test "profile access includes every reusable field and record shown in Career" do
+    account = accounts(:one)
+    profile = account.create_career_profile!(
+      applicant_name: "Alex", email: "alex@example.test", phone: "+15550100", location: "Mexico",
+      linkedin_url: "https://example.test/linkedin", github_url: "https://example.test/github",
+      website_url: "https://example.test/portfolio", resume_url: "https://example.test/resume",
+      headline: "Designer", bio: "I design for public spaces.", elevator_pitch: "Accessible design",
+      unique_selling_point: "User observation", cover_letter_snippet: "I enjoy civic work.",
+      salary_preferences: "Open to a contract", notes: "Available in January"
+    )
+    link = profile.links.create!(name: "Case study", url: "https://example.test/case-study")
+    story = profile.carl_stories.create!(
+      behavioral_question: "Tell us about a project.", context: "Library", action: "Interviewed visitors",
+      result: "Clearer signs", learning: "Observe navigation early"
+    )
+    token = personal_token(account, "career:read career:application")
+    data = call_tool("get_career_application_profile", {}, token: token).fetch("structuredContent")
+    assert_equal profile.slice(:applicant_name, :email, :phone, :location, :linkedin_url, :github_url), data.fetch("contact")
+    assert_equal profile.slice(:website_url, :resume_url, :headline, :bio, :elevator_pitch, :unique_selling_point,
+      :cover_letter_snippet, :salary_preferences, :notes), data.slice(
+        "website_url", "resume_url", "headline", "bio", "elevator_pitch", "unique_selling_point",
+        "cover_letter_snippet", "salary_preferences", "notes"
+      )
+    assert_equal [ link.slice(:id, :name, :url) ], data.fetch("links")
+    assert_equal [ story.slice(:id, :behavioral_question, :context, :action, :result, :learning) ], data.fetch("carl_stories")
+
+    other_token = personal_token(accounts(:two), "career:read career:application")
+    other = call_tool("get_career_application_profile", {}, token: other_token).fetch("structuredContent")
+    assert_nil other.fetch("notes")
+    assert_empty other.fetch("links")
+    assert_empty other.fetch("carl_stories")
+  end
+
+  test "OAuth profile access returns compensation without an extra scope" do
+    @client.update!(scopes: "career:read career:write career:application")
+    accounts(:one).create_career_profile!(salary_floor_amount: "60000", salary_floor_currency: "USD", salary_floor_period: "year")
+
+    token = connect(scopes: "career:read career:application")
+    data = call_tool("get_career_application_profile", {}, token: token).fetch("structuredContent")
+    assert_equal "60000.00", data.dig("private_minimum", "amount")
+  end
+
   private
+
+  def personal_token(account, scopes)
+    Career::McpAccessToken.issue!(
+      account_membership: account.account_memberships.first!, name: "Integration", scopes: scopes, audience: RESOURCE
+    ).plaintext_token
+  end
 
   def create_posting(account, title)
     company = Career::Company.create!(account: account, name: "Acme")
