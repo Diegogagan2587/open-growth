@@ -21,6 +21,7 @@ module Career
       inverse_of: :profile
 
     validates :account_id, uniqueness: true
+    validates :applicant_name, length: { maximum: 255 }, allow_nil: true
 
     scope :for_account, ->(account) { where(account_id: account.id) }
   end
