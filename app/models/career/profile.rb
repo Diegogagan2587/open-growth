@@ -24,5 +24,23 @@ module Career
     validates :applicant_name, length: { maximum: 255 }, allow_nil: true
 
     scope :for_account, ->(account) { where(account_id: account.id) }
+
+    def experience_entries
+      return experience if experience.is_a?(Array)
+
+      # Read the original grouped format until the owner next saves their entries.
+      experience.flat_map do |category, rows|
+        topic = category.humanize
+        next [ { "topic" => topic, "detail" => "No experience reported." } ] if rows.empty?
+
+        rows.map do |row|
+          entry = row.slice(*EXPERIENCE_FIELDS).merge("topic" => topic)
+          if category == "paid_rails_roles"
+            entry.merge!("context" => row["employer"], "detail" => row["role"], "engagement" => "paid")
+          end
+          entry.compact_blank
+        end
+      end
+    end
   end
 end
