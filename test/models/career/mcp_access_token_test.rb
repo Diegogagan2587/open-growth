@@ -41,7 +41,7 @@ class Career::McpAccessTokenTest < ActiveSupport::TestCase
   end
 
   test "requires read scope and rejects scopes the MCP server does not expose" do
-    [ [ "career:write" ], [ "career:read", "admin" ] ].each do |scopes|
+    [ [ "career:write" ], [ "career:read", "admin" ], %w[career:read career:application:write] ].each do |scopes|
       assert_raises(ActiveRecord::RecordInvalid) do
         Career::McpAccessToken.issue!(
           account_membership: @membership, name: "Invalid", scopes: scopes, audience: RESOURCE

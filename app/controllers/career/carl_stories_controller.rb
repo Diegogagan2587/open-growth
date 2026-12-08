@@ -40,7 +40,7 @@ module Career
     end
 
     def story_params
-      params.require(:career_carl_story).permit(:behavioral_question, :context, :action, :result, :learning)
+      params.require(:career_carl_story).permit(*Career::CarlStory::PROFILE_FIELDS)
     end
   end
 end

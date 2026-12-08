@@ -12,6 +12,9 @@
     <% if @pre_auth.scopes.include?("career:application") %>
       <li>Read your full Career profile, including your target salary and private minimum.</li>
     <% end %>
+    <% if @pre_auth.scopes.include?("career:application:write") %>
+      <li>Edit your Career profile, experience, custom links, and CARL stories.</li>
+    <% end %>
   </ul>
   <div class="flex flex-wrap gap-3">
     <%= form_with url: oauth_authorization_path, data: { turbo: false } do %>

@@ -109,7 +109,7 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
       assert_response :accepted
 
       tools = rpc("tools/list", {}, token: token).dig("result", "tools")
-      assert_equal 7, tools.size
+      assert_equal 8, tools.size
       assert tools.all? { |tool| tool["description"].present? && tool.dig("inputSchema", "type") == "object" }
       assert_equal %w[get_career_application_profile get_job_application list_job_applications], tools.select { |tool| tool.dig("annotations", "readOnlyHint") }.pluck("name").sort
       status_schema = tools.find { |tool| tool.fetch("name") == "update_job_application_status" }.fetch("inputSchema")
@@ -483,6 +483,84 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
     token = connect(scopes: "career:read career:application")
     data = call_tool("get_career_application_profile", {}, token: token).fetch("structuredContent")
     assert_equal "60000.00", data.dig("private_minimum", "amount")
+  end
+
+  test "profile edits require a separate grant and return the saved profile" do
+    token = personal_token(accounts(:one), "career:read career:write career:application")
+    arguments = { changes: { contact: { applicant_name: "Alex" } } }
+    assert call_tool("update_career_application_profile", arguments, token: token).fetch("isError")
+    assert_nil accounts(:one).career_profile
+
+    editor = personal_token(accounts(:one), "career:read career:application career:application:write")
+    arguments[:changes].merge!(
+      bio: "Designs civic spaces", notes: "Available soon",
+      salary_ask: { amount: "90000.50", currency: "USD", period: "year" },
+      experience: [ { topic: "Accessibility", detail: "Tested library signs." } ],
+      links: [ { name: "Case study", url: "https://example.test/library" } ],
+      carl_stories: [ { behavioral_question: "How did you test it?", action: "Interviewed visitors" } ]
+    )
+    first = call_tool("update_career_application_profile", arguments, token: editor).fetch("structuredContent")
+    retry_result = call_tool("update_career_application_profile", arguments, token: editor).fetch("structuredContent")
+    assert_equal first, retry_result
+    assert_equal "Alex", first.dig("contact", "applicant_name")
+    assert_equal "90000.50", first.dig("salary_ask", "amount")
+    assert_equal [ "Accessibility" ], first.fetch("experience").pluck("topic")
+    assert_equal 1, first.fetch("links").size
+    assert_equal 1, first.fetch("carl_stories").size
+
+    edited = call_tool("update_career_application_profile", {
+      changes: {
+        contact: { phone: "5550100" }, salary_ask: { amount: "95000.00" }, notes: nil,
+        links: [ { id: first.fetch("links").sole.fetch("id"), name: "Portfolio" } ],
+        carl_stories: [ { id: first.fetch("carl_stories").sole.fetch("id"), result: "Clearer signs" } ]
+      }
+    }, token: editor).fetch("structuredContent")
+    assert_equal "Alex", edited.dig("contact", "applicant_name")
+    assert_equal "5550100", edited.dig("contact", "phone")
+    assert_equal "Designs civic spaces", edited.fetch("bio")
+    assert_nil edited.fetch("notes")
+    assert_equal({ "amount" => "95000.00", "currency" => "USD", "period" => "year" }, edited.fetch("salary_ask"))
+    assert_equal "Portfolio", edited.fetch("links").sole.fetch("name")
+    assert_equal "https://example.test/library", edited.fetch("links").sole.fetch("url")
+    assert_equal "Clearer signs", edited.fetch("carl_stories").sole.fetch("result")
+    assert_equal first.fetch("experience"), edited.fetch("experience")
+  end
+
+  test "profile edits roll back across account boundaries and after invalid values" do
+    account = accounts(:one)
+    profile = account.create_career_profile!(headline: "Designer")
+    other_profile = accounts(:two).create_career_profile!
+    other_link = other_profile.links.create!(name: "Private", url: "https://example.test/private")
+    token = personal_token(account, "career:read career:application career:application:write")
+
+    foreign_edit = call_tool("update_career_application_profile", {
+      changes: { headline: "Attempted edit", links: [ { name: "Example", url: "https://example.test" }, { id: other_link.id, name: "Attempted edit" } ] }
+    }, token: token)
+    assert foreign_edit.fetch("isError")
+    assert_equal "Designer", profile.reload.headline
+    assert_equal "Private", other_link.reload.name
+    assert_empty profile.links
+
+    invalid_edit = call_tool("update_career_application_profile", {
+      changes: { headline: "Attempted edit", private_minimum: { amount: "500" } }
+    }, token: token)
+    assert invalid_edit.fetch("isError")
+    assert_equal "Designer", profile.reload.headline
+    assert_nil profile.salary_floor_amount
+
+    account.account_memberships.find_by!(user: users(:one)).update!(role: "member")
+    denied = call_tool("update_career_application_profile", { changes: { headline: "Attempted edit" } }, token: token)
+    assert denied.fetch("isError")
+    assert_equal "Designer", profile.reload.headline
+  end
+
+  test "OAuth owner can grant profile edits without granting job writes" do
+    @client.update!(scopes: "career:read career:application career:application:write")
+    token = connect(scopes: "career:read career:application career:application:write")
+
+    result = call_tool("update_career_application_profile", { changes: { headline: "Designer" } }, token: token)
+    assert_equal "Designer", result.dig("structuredContent", "headline")
+    assert call_tool("update_job_application", { id: @posting.id, notes: "Attempted edit" }, token: token).fetch("isError")
   end
 
   private

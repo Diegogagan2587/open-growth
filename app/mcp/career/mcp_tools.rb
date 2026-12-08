@@ -16,10 +16,16 @@ class Career::McpTools
       priority: priorities, found_on: { type: "string", format: "date" }, notes: TEXT, job_description: TEXT
     }
 
+    configuration = Career::McpConfiguration
+    profile_read_scopes = [ configuration::READ, configuration::APPLICATION ]
+
     [
       tool(:get_career_application_profile, "Read the full Career profile, including contact details, profile text, links, CARL stories, experience, and both salary amounts. Optional fact keys report topics with no matching entry.", {
         job_id: ID, fact_keys: { type: "array", uniqueItems: true, maxItems: 50, items: { type: "string", minLength: 1, maxLength: 255 } }
-      }, application: true),
+      }, scopes: profile_read_scopes),
+      tool(:update_career_application_profile, "Update your account’s Career profile and return the saved data. Omit fields to keep their values. An experience list replaces the existing list. Supply IDs to edit links or CARL stories, or omit IDs to add them.", {
+        changes: profile_changes_schema
+      }, required: [ :changes ], write: true, scopes: [ *profile_read_scopes, configuration::APPLICATION_WRITE ]),
       tool(:list_job_applications, "List saved postings and applications. Filter by status, priority, source, remote type, or pending action.", {
         status: statuses, priority: priorities, source: STRING, remote_type: STRING, needs_action: { type: "boolean" },
         limit: { type: "integer", minimum: 1, maximum: 50, default: 20 },
@@ -39,15 +45,54 @@ class Career::McpTools
     ]
   end
 
-  def self.tool(name, description, properties, required: [], write: false, application: false)
+  def self.profile_changes_schema
+    short_text = { type: [ "string", "null" ], maxLength: 255 }
+    long_text = { type: [ "string", "null" ], maxLength: 20_000 }
+    url = { type: [ "string", "null" ], maxLength: 4_096 }
+    contact = Career::Profile::CONTACT_FIELDS.index_with { |field| field.end_with?("_url") ? url : short_text }
+    profile_fields = Career::Profile::PROFILE_FIELDS.index_with { |field| field.end_with?("_url") ? url : long_text }
+    profile_fields["headline"] = short_text
+    salary = {
+      type: [ "object", "null" ], additionalProperties: false, properties: {
+        amount: { type: "string", pattern: "^[0-9]{1,12}(\\.[0-9]{1,2})?$" },
+        currency: { type: "string", pattern: "^[A-Z]{3}$" },
+        period: { type: "string", enum: Career::Profile::SALARY_PERIODS }
+      }
+    }
+    experience = Career::Profile::EXPERIENCE_FIELDS.index_with { { type: "string", maxLength: 4_000 } }
+    experience["topic"] = STRING
+    experience["engagement"] = { type: "string", enum: Career::Profile::ENGAGEMENT_TYPES }
+
+    {
+      type: "object", minProperties: 1, additionalProperties: false, properties: profile_fields.merge(
+        contact: { type: "object", properties: contact, additionalProperties: false },
+        salary_ask: salary, private_minimum: salary,
+        experience: {
+          type: "array", maxItems: Career::Profile::MAX_EXPERIENCE_ENTRIES,
+          items: { type: "object", properties: experience, required: [ "topic" ], additionalProperties: false }
+        },
+        links: profile_records_schema(Career::ProfileLink::PROFILE_FIELDS.index_with { |field| field == "url" ? url : short_text }),
+        carl_stories: profile_records_schema(Career::CarlStory::PROFILE_FIELDS.index_with { long_text })
+      )
+    }
+  end
+
+  def self.profile_records_schema(properties)
+    {
+      type: "array", maxItems: 50,
+      items: { type: "object", properties: properties.merge(id: ID), minProperties: 1, additionalProperties: false }
+    }
+  end
+  private_class_method :profile_changes_schema, :profile_records_schema
+
+  def self.tool(name, description, properties, required: [], write: false, scopes: nil)
     configuration = Career::McpConfiguration
-    scopes = write ? configuration::BASE_SCOPES.dup : [ configuration::READ ]
-    scopes << configuration::APPLICATION if application
+    scopes ||= write ? configuration::BASE_SCOPES : [ configuration::READ ]
     security = [ { type: "oauth2", scopes: scopes } ]
     MCP::Tool.define(
       name: name.to_s, description: description,
       input_schema: { properties: properties, required: required, additionalProperties: false },
-      annotations: { read_only_hint: !write, idempotent_hint: true, destructive_hint: name.in?([ :update_job_application, :update_job_application_status ]), open_world_hint: false },
+      annotations: { read_only_hint: !write, idempotent_hint: true, destructive_hint: name.in?([ :update_career_application_profile, :update_job_application, :update_job_application_status ]), open_world_hint: false },
       meta: { securitySchemes: security }
     ) do |server_context:, **args|
       Career::McpTools.new(server_context.auth_info).call(name, scopes, args)
@@ -65,7 +110,7 @@ class Career::McpTools
     return insufficient_scope(scopes) unless scopes.all? { |scope| @auth&.scope?(scope) }
 
     @membership = AccountMembership.find(@auth.subject)
-    if scopes.include?(Career::McpConfiguration::APPLICATION) && !@membership.owner?
+    if scopes.intersect?(Career::McpConfiguration::PROFILE_SCOPES) && !@membership.owner?
       return error("Application data requires an account owner.")
     end
     return error("Too many career tool calls. Try again in a minute.") if rate_limited?
@@ -92,6 +137,10 @@ class Career::McpTools
     account = @membership.account
     profile = account.career_profile || account.build_career_profile
     profile.application_data(job_id: job_id, fact_keys: fact_keys)
+  end
+
+  def update_career_application_profile(changes:)
+    Career::Profile.update_application_data!(account: @membership.account, changes: changes).application_data
   end
 
   def list_job_applications(limit: 20, offset: 0, **filters)

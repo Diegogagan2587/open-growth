@@ -24,7 +24,7 @@ module Career
     end
 
     def link_params
-      params.require(:career_profile_link).permit(:name, :url)
+      params.require(:career_profile_link).permit(*Career::ProfileLink::PROFILE_FIELDS)
     end
   end
 end

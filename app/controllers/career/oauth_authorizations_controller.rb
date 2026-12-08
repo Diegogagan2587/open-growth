@@ -25,9 +25,14 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
 
   def validate_authorization_request
     application = Doorkeeper::Application.find_by(uid: pre_auth_params[:client_id])
+    configuration = Career::McpConfiguration
     scopes = pre_auth_params[:scope].to_s.split
-    if scopes.include?(Career::McpConfiguration::APPLICATION) && !current_resource_owner.owner?
+    if scopes.intersect?(configuration::PROFILE_SCOPES) && !current_resource_owner.owner?
       return render plain: "Application access requires an account owner.", status: :forbidden
+    end
+
+    if configuration.profile_write_requires_read?(scopes)
+      return render plain: "Profile editing requires profile read access.", status: :bad_request
     end
 
     resource = params[:resource]

@@ -4,8 +4,10 @@ class Career::ProfileTest < ActiveSupport::TestCase
   test "belongs to an account" do
     profile = Career::Profile.new(linkedin_url: "https://linkedin.com/in/example")
 
-    assert_not profile.valid?
-    assert_includes profile.errors[:account], "must exist"
+    I18n.with_locale(:es) do
+      assert_not profile.valid?
+      assert profile.errors.of_kind?(:account, :blank)
+    end
   end
 
   test "allows one profile per account" do

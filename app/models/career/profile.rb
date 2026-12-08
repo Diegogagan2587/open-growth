@@ -6,7 +6,8 @@ module Career
     ENGAGEMENT_TYPES = %w[paid unpaid].freeze
     MAX_EXPERIENCE_ENTRIES = 300
     SALARY_PERIODS = %w[hour day week month year].freeze
-    SALARY_FIELDS = %i[ask floor].flat_map { |kind| %w[amount currency period].map { |part| "salary_#{kind}_#{part}" } }.freeze
+    SALARY_PARTS = %w[amount currency period].freeze
+    SALARY_FIELDS = %i[ask floor].flat_map { |kind| SALARY_PARTS.map { |part| "salary_#{kind}_#{part}" } }.freeze
 
     belongs_to :account
     has_many :links,
@@ -25,6 +26,43 @@ module Career
     validate :validate_application_data
 
     scope :for_account, ->(account) { where(account_id: account.id) }
+
+    def self.update_application_data!(account:, changes:)
+      changes = changes.deep_stringify_keys
+      attributes = changes.slice(*PROFILE_FIELDS, "experience").merge(changes.fetch("contact", {}).slice(*CONTACT_FIELDS))
+      { "salary_ask" => "ask", "private_minimum" => "floor" }.each do |field, kind|
+        next unless changes.key?(field)
+
+        salary = changes[field] || SALARY_PARTS.index_with { nil }
+        salary.slice(*SALARY_PARTS).each { |part, value| attributes["salary_#{kind}_#{part}"] = value }
+      end
+      if attributes.empty? && changes.values_at("links", "carl_stories").all?(&:blank?)
+        raise ArgumentError, "Provide at least one profile change."
+      end
+
+      account.with_lock do
+        profile = for_account(account).first_or_initialize
+        profile.update!(attributes)
+        save_profile_records!(profile.links, changes["links"], Career::ProfileLink::PROFILE_FIELDS)
+        save_profile_records!(profile.carl_stories, changes["carl_stories"], Career::CarlStory::PROFILE_FIELDS)
+        profile
+      end
+    end
+
+    def self.save_profile_records!(association, changes, fields)
+      Array(changes).each do |change|
+        attributes = change.slice(*fields)
+        if change["id"]
+          record = association.find_by(id: change["id"])
+          raise ArgumentError, "A profile record was not found in this account." unless record
+
+          record.update!(attributes)
+        else
+          association.find_or_create_by!(fields.index_with { |field| attributes[field] })
+        end
+      end
+    end
+    private_class_method :save_profile_records!
 
     def experience_entries
       return experience if experience.is_a?(Array)
@@ -53,8 +91,8 @@ module Career
 
       slice(*PROFILE_FIELDS).merge(
         job_id: job_id, contact: slice(*CONTACT_FIELDS), salary_ask: salary(:ask), private_minimum: salary(:floor), experience: entries, missing_facts: gaps,
-        links: links.order(:id).map { |link| link.slice(:id, :name, :url) },
-        carl_stories: carl_stories.order(:id).map { |story| story.slice(:id, :behavioral_question, :context, :action, :result, :learning) }
+        links: links.order(:id).map { |link| link.slice(:id, *Career::ProfileLink::PROFILE_FIELDS) },
+        carl_stories: carl_stories.order(:id).map { |story| story.slice(:id, *Career::CarlStory::PROFILE_FIELDS) }
       )
     end
 

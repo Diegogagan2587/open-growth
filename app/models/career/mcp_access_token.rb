@@ -82,8 +82,11 @@ module Career
       configuration = Career::McpConfiguration
 
       errors.add(:scopes, "must include career:read") unless scope_names.include?(configuration::READ)
-      if scope_names.include?(configuration::APPLICATION) && !account_membership&.owner?
+      if scope_names.intersect?(configuration::PROFILE_SCOPES) && !account_membership&.owner?
         errors.add(:scopes, "require an account owner for application access")
+      end
+      if configuration.profile_write_requires_read?(scope_names)
+        errors.add(:scopes, "must include profile read access to edit the profile")
       end
       errors.add(:scopes, "contain an unsupported value") if (scope_names - configuration::SCOPES).any?
     end

@@ -8,7 +8,7 @@ Doorkeeper.configure do
 
   grant_flows %w[authorization_code]
   default_scopes :"career:read", :"career:write"
-  optional_scopes :"career:application"
+  optional_scopes :"career:application", :"career:application:write"
   enforce_configured_scopes
   force_pkce
   pkce_code_challenge_methods %w[S256]

@@ -69,6 +69,10 @@
             <%= check_box_tag "career_mcp_access_token[scopes][]", "career:application", @credential.scopes.include?("career:application"), id: "career_mcp_application" %>
             <%= label_tag "career_mcp_application", "Read full Career profile, including compensation" %>
           </div>
+          <div class="flex items-start gap-2">
+            <%= check_box_tag "career_mcp_access_token[scopes][]", "career:application:write", @credential.scopes.include?("career:application:write"), id: "career_mcp_application_write" %>
+            <%= label_tag "career_mcp_application_write", "Edit Career profile (requires profile read access)" %>
+          </div>
         <% end %>
         <%= render Ui::ButtonComponent.new(label: t("settings.mcp_access.create_button"), type: "submit") %>
       <% end %>
