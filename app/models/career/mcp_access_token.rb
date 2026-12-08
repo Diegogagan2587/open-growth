@@ -13,7 +13,7 @@ module Career
     validates :name, presence: true, length: { maximum: 80 }
     validates :token_digest, presence: true, uniqueness: true
     validates :token_prefix, :scopes, :audience, :expires_at, presence: true
-    validate :scopes_are_supported
+    validate :scopes_are_supported, if: -> { new_record? || will_save_change_to_scopes? || will_save_change_to_account_membership_id? }
 
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
@@ -79,10 +79,13 @@ module Career
 
     def scopes_are_supported
       scope_names = scopes
-      supported_scopes = Career::McpConfiguration::SCOPES
+      configuration = Career::McpConfiguration
 
-      errors.add(:scopes, "must include career:read") unless scope_names.include?(Career::McpConfiguration::READ)
-      errors.add(:scopes, "contain an unsupported value") if (scope_names - supported_scopes).any?
+      errors.add(:scopes, "must include career:read") unless scope_names.include?(configuration::READ)
+      if scope_names.include?(configuration::APPLICATION) && !account_membership&.owner?
+        errors.add(:scopes, "require an account owner for application access")
+      end
+      errors.add(:scopes, "contain an unsupported value") if (scope_names - configuration::SCOPES).any?
     end
   end
 end
