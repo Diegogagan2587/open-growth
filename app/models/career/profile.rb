@@ -42,5 +42,32 @@ module Career
         end
       end
     end
+
+    def application_data(job_id: nil, fact_keys: [])
+      entries = experience_entries
+      topics = entries.pluck("topic").compact.map { |topic| normalize_topic(topic) }.to_set
+      gaps = CONTACT_FIELDS.select { |field| self[field].blank? }.map { |field| "contact.#{field}" }
+      gaps << "salary_ask" unless salary(:ask)
+      gaps.concat(fact_keys.reject { |topic| topics.include?(normalize_topic(topic)) })
+
+      slice(*PROFILE_FIELDS).merge(
+        job_id: job_id, contact: slice(*CONTACT_FIELDS), salary_ask: salary(:ask), private_minimum: salary(:floor), experience: entries, missing_facts: gaps,
+        links: links.order(:id).map { |link| link.slice(:id, :name, :url) },
+        carl_stories: carl_stories.order(:id).map { |story| story.slice(:id, :behavioral_question, :context, :action, :result, :learning) }
+      )
+    end
+
+    private
+
+    def normalize_topic(topic)
+      topic.tr("_", " ").squish.downcase
+    end
+
+    def salary(kind)
+      amount = self["salary_#{kind}_amount"]
+      if amount
+        { amount: format("%.2f", amount), currency: self["salary_#{kind}_currency"], period: self["salary_#{kind}_period"] }
+      end
+    end
   end
 end
