@@ -22,6 +22,7 @@ module Career
 
     validates :account_id, uniqueness: true
     validates :applicant_name, length: { maximum: 255 }, allow_nil: true
+    validate :validate_application_data
 
     scope :for_account, ->(account) { where(account_id: account.id) }
 
@@ -67,6 +68,29 @@ module Career
       amount = self["salary_#{kind}_amount"]
       if amount
         { amount: format("%.2f", amount), currency: self["salary_#{kind}_currency"], period: self["salary_#{kind}_period"] }
+      end
+    end
+
+    def validate_application_data
+      %i[ask floor].each do |kind|
+        amount, currency, period = %i[amount currency period].map { |field| self["salary_#{kind}_#{field}"].presence }
+        next if [ amount, currency, period ].all?(&:nil?)
+        unless amount&.positive? && amount < 1_000_000_000_000 && currency&.match?(/\A[A-Z]{3}\z/) && SALARY_PERIODS.include?(period)
+          errors.add(:base, "Enter a positive salary #{kind}, three-letter currency, and period together.")
+        end
+      end
+
+      return unless will_save_change_to_experience? && experience.is_a?(Array)
+
+      if experience.size > MAX_EXPERIENCE_ENTRIES
+        errors.add(:experience, "can have up to #{MAX_EXPERIENCE_ENTRIES} entries")
+      end
+      experience.each_with_index do |entry, index|
+        valid = entry.is_a?(Hash) && (entry.keys - EXPERIENCE_FIELDS).empty? &&
+          entry.values.all? { |value| value.is_a?(String) && value.length <= 4_000 } &&
+          entry["topic"].present? && entry["topic"].length <= 255 &&
+          (entry["engagement"].blank? || ENGAGEMENT_TYPES.include?(entry["engagement"]))
+        errors.add(:experience, "entry #{index + 1} needs a topic and valid details") unless valid
       end
     end
   end
