@@ -25,22 +25,13 @@ module Career
     end
 
     def profile_params
-      params.require(:career_profile).permit(
-        :linkedin_url,
-        :github_url,
-        :website_url,
-        :resume_url,
-        :email,
-        :phone,
-        :location,
-        :headline,
-        :bio,
-        :elevator_pitch,
-        :unique_selling_point,
-        :cover_letter_snippet,
-        :salary_preferences,
-        :notes
-      )
+      fields = Career::Profile::CONTACT_FIELDS - [ "applicant_name" ]
+      fields += Career::Profile::PROFILE_FIELDS
+      fields += [ "applicant_name", *Career::Profile::SALARY_FIELDS ] if @profile_owner
+      attributes = params.require(:career_profile).permit(*fields)
+      return attributes unless @profile_owner && params[:experience].is_a?(ActionController::Parameters)
+
+      attributes.merge(experience: experience_params)
     end
   end
 end
