@@ -9,6 +9,9 @@
     <% if @pre_auth.scopes.include?("career:write") %>
       <li>Save job postings, record submissions, and update application status.</li>
     <% end %>
+    <% if @pre_auth.scopes.include?("career:application") %>
+      <li>Read your full Career profile, including your target salary and private minimum.</li>
+    <% end %>
   </ul>
   <div class="flex flex-wrap gap-3">
     <%= form_with url: oauth_authorization_path, data: { turbo: false } do %>

@@ -50,6 +50,16 @@ class Career::McpAccessTokenTest < ActiveSupport::TestCase
     end
   end
 
+  test "credentials with the retired salary scope can still be revoked" do
+    token = issue_token
+    token.update_column(:scopes, "career:read career:application career:salary-floor")
+
+    token.revoke!
+
+    assert token.reload.revoked?
+    assert_nil Career::McpAccessToken.authenticate(token.plaintext_token, resource: RESOURCE)
+  end
+
   test "deletes credentials when their account membership is removed" do
     token = issue_token
 

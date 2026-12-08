@@ -17,6 +17,9 @@ class Career::McpTools
     }
 
     [
+      tool(:get_career_application_profile, "Read the full Career profile, including contact details, profile text, links, CARL stories, experience, and both salary amounts. Optional fact keys report topics with no matching entry.", {
+        job_id: ID, fact_keys: { type: "array", uniqueItems: true, maxItems: 50, items: { type: "string", minLength: 1, maxLength: 255 } }
+      }, application: true),
       tool(:list_job_applications, "List saved postings and applications. Filter by status, priority, source, remote type, or pending action.", {
         status: statuses, priority: priorities, source: STRING, remote_type: STRING, needs_action: { type: "boolean" },
         limit: { type: "integer", minimum: 1, maximum: 50, default: 20 },
@@ -36,9 +39,10 @@ class Career::McpTools
     ]
   end
 
-  def self.tool(name, description, properties, required: [], write: false)
+  def self.tool(name, description, properties, required: [], write: false, application: false)
     configuration = Career::McpConfiguration
-    scopes = write ? configuration::SCOPES : [ configuration::READ ]
+    scopes = write ? configuration::BASE_SCOPES.dup : [ configuration::READ ]
+    scopes << configuration::APPLICATION if application
     security = [ { type: "oauth2", scopes: scopes } ]
     MCP::Tool.define(
       name: name.to_s, description: description,
@@ -61,6 +65,9 @@ class Career::McpTools
     return insufficient_scope(scopes) unless scopes.all? { |scope| @auth&.scope?(scope) }
 
     @membership = AccountMembership.find(@auth.subject)
+    if scopes.include?(Career::McpConfiguration::APPLICATION) && !@membership.owner?
+      return error("Application data requires an account owner.")
+    end
     return error("Too many career tool calls. Try again in a minute.") if rate_limited?
 
     MCP::Tool::Response.new(structured_content: send(name, **args))
@@ -78,6 +85,13 @@ class Career::McpTools
     minute = Time.current.to_i / 60
     key = "career/mcp/tools/#{@membership.id}/#{minute}"
     Rails.cache.increment(key, 1, expires_in: 1.minute).to_i > CALLS_PER_MINUTE
+  end
+
+  def get_career_application_profile(job_id: nil, fact_keys: [])
+    applications.find(job_id) if job_id
+    account = @membership.account
+    profile = account.career_profile || account.build_career_profile
+    profile.application_data(job_id: job_id, fact_keys: fact_keys)
   end
 
   def list_job_applications(limit: 20, offset: 0, **filters)

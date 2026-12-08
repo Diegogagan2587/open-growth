@@ -25,6 +25,11 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
 
   def validate_authorization_request
     application = Doorkeeper::Application.find_by(uid: pre_auth_params[:client_id])
+    scopes = pre_auth_params[:scope].to_s.split
+    if scopes.include?(Career::McpConfiguration::APPLICATION) && !current_resource_owner.owner?
+      return render plain: "Application access requires an account owner.", status: :forbidden
+    end
+
     resource = params[:resource]
     if resource && resource != Career::McpConfiguration.resource
       return render plain: "Invalid OAuth resource.", status: :bad_request

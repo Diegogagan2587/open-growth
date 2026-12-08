@@ -64,6 +64,12 @@
           </div>
         </div>
 
+        <% if @account_membership.owner? %>
+          <div class="flex items-start gap-2">
+            <%= check_box_tag "career_mcp_access_token[scopes][]", "career:application", @credential.scopes.include?("career:application"), id: "career_mcp_application" %>
+            <%= label_tag "career_mcp_application", "Read full Career profile, including compensation" %>
+          </div>
+        <% end %>
         <%= render Ui::ButtonComponent.new(label: t("settings.mcp_access.create_button"), type: "submit") %>
       <% end %>
     </div>
@@ -86,7 +92,7 @@
                 </div>
                 <code class="text-sm text-muted-foreground"><%= credential.token_prefix %>…</code>
                 <p class="text-sm text-muted-foreground">
-                  <%= t("settings.mcp_access.scopes_label") %>: <%= credential.scopes.join(", ") %>
+                  <%= t("settings.mcp_access.scopes_label") %>: <%= (credential.scopes & Career::McpConfiguration::SCOPES).join(", ") %>
                 </p>
                 <p class="text-sm text-muted-foreground"><%= t("settings.mcp_access.expires_on", date: l(credential.expires_at, format: :long)) %></p>
               </div>
