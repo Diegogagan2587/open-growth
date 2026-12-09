@@ -8,6 +8,7 @@ class Financial::Loan < ApplicationRecord
   belongs_to :destination_asset, class_name: "Financial::Asset", optional: true
   belongs_to :destination_liability, class_name: "Financial::Liability", optional: true
   belongs_to :interest_category, class_name: "Category", optional: true
+  belongs_to :activation_expense_entry, class_name: "Financial::Entry", optional: true
   belongs_to :disbursement_fee_entry, class_name: "Financial::Entry", optional: true
   has_many :funding_sources, class_name: "Financial::Plan::FundingSource", foreign_key: :financial_loan_id, dependent: :restrict_with_error
   has_many :entries, class_name: "Financial::Entry", foreign_key: :financial_loan_id, dependent: :restrict_with_error
@@ -98,19 +99,20 @@ class Financial::Loan < ApplicationRecord
     with_lock do
       paid_installments = installments.where("resolution = 'paid' OR payment_entry_id IS NOT NULL OR interest_entry_id IS NOT NULL")
       fee_entry = disbursement_fee_entry
+      bill_expense = activation_expense_entry
       other_entries = entries.where.not(entry_type: "loan_disbursement")
-      other_entries = other_entries.where.not(id: fee_entry.id) if fee_entry
+        .where.not(id: [ fee_entry&.id, bill_expense&.id ].compact)
       if other_entries.exists? || paid_installments.exists?
         errors.add(:base, "undo installment payments before undoing the disbursement")
         return false
       end
 
       transaction do
-        update!(disbursement_fee_entry: nil)
+        update!(disbursement_fee_entry: nil, lifecycle_status: "simulated", activation_expense_entry: nil)
+        bill_expense&.update!(financial_loan: nil)
         fee_entry&.destroy!
         entries.where(entry_type: "loan_disbursement").each(&:destroy!)
         funding_sources.each(&:destroy!)
-        update!(lifecycle_status: "simulated")
       end
     end
     true
