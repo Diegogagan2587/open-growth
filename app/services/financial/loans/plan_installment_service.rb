@@ -18,6 +18,7 @@ module Financial
             importance: "essential",
             execution_status: "pending",
             status: "pending_to_pay",
+            commits_plan_funds: true,
             financial_account: source_account,
             financial_liability: installment.financial_loan.liability
           )

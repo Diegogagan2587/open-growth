@@ -8,6 +8,7 @@ class Financial::Loan < ApplicationRecord
   belongs_to :destination_asset, class_name: "Financial::Asset", optional: true
   belongs_to :destination_liability, class_name: "Financial::Liability", optional: true
   belongs_to :interest_category, class_name: "Category", optional: true
+  belongs_to :activation_expense_entry, class_name: "Financial::Entry", optional: true
   belongs_to :disbursement_fee_entry, class_name: "Financial::Entry", optional: true
   has_many :funding_sources, class_name: "Financial::Plan::FundingSource", foreign_key: :financial_loan_id, dependent: :restrict_with_error
   has_many :entries, class_name: "Financial::Entry", foreign_key: :financial_loan_id, dependent: :restrict_with_error
@@ -24,10 +25,26 @@ class Financial::Loan < ApplicationRecord
   validate :repayment_terms_are_valid
   validate :disbursement_fee_is_less_than_principal
   validate :disbursement_fee_is_immutable_after_activation
-  validate :active_routing_is_complete
+  validate :activation_routing_is_complete
   validate :associations_belong_to_same_account
 
   scope :for_account, ->(account) { where(account: account) }
+
+  def simulated?
+    lifecycle_status == "simulated"
+  end
+
+  def eligible_activation_expenses
+    Financial::Entry.for_account(account)
+      .where(entry_type: "liability_charge", financial_liability_id: liability_id, financial_loan_id: nil, amount: principal_amount)
+      .order(entry_date: :desc, id: :desc)
+  end
+
+  def matches_activation_expense?(expense)
+    expense.account_id == account_id &&
+      expense.financial_liability_id == liability_id &&
+      expense.amount == principal_amount
+  end
 
   def actual_balance
     return 0.to_d unless liability
@@ -98,19 +115,20 @@ class Financial::Loan < ApplicationRecord
     with_lock do
       paid_installments = installments.where("resolution = 'paid' OR payment_entry_id IS NOT NULL OR interest_entry_id IS NOT NULL")
       fee_entry = disbursement_fee_entry
+      bill_expense = activation_expense_entry
       other_entries = entries.where.not(entry_type: "loan_disbursement")
-      other_entries = other_entries.where.not(id: fee_entry.id) if fee_entry
+        .where.not(id: [ fee_entry&.id, bill_expense&.id ].compact)
       if other_entries.exists? || paid_installments.exists?
         errors.add(:base, "undo installment payments before undoing the disbursement")
         return false
       end
 
       transaction do
-        update!(disbursement_fee_entry: nil)
+        update!(disbursement_fee_entry: nil, lifecycle_status: "simulated", activation_expense_entry: nil)
+        bill_expense&.update!(financial_loan: nil)
         fee_entry&.destroy!
         entries.where(entry_type: "loan_disbursement").each(&:destroy!)
         funding_sources.each(&:destroy!)
-        update!(lifecycle_status: "simulated")
       end
     end
     true
@@ -200,12 +218,20 @@ class Financial::Loan < ApplicationRecord
     errors.add(:disbursement_fee_amount, "cannot change after activation")
   end
 
-  def active_routing_is_complete
-    return unless lifecycle_status == "active"
+  def activation_routing_is_complete
+    return unless lifecycle_status == "active" || activation_expense_entry
 
     errors.add(:liability, "must be selected") if liability.blank?
     destinations = [ destination_asset, destination_liability ].compact
-    errors.add(:base, "active loan requires exactly one destination") unless destinations.one?
+    if activation_expense_entry
+      errors.add(:base, "a loan funding an expense cannot also have a disbursement destination") if destinations.any?
+      unless activation_expense_entry.liability_charge? && activation_expense_entry.financial_loan_id == id &&
+          matches_activation_expense?(activation_expense_entry)
+        errors.add(:activation_expense_entry, "must match this loan's liability and principal")
+      end
+    else
+      errors.add(:base, "active loan requires exactly one destination") unless destinations.one?
+    end
   end
 
   def associations_belong_to_same_account
