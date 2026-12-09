@@ -30,6 +30,12 @@ class Financial::Loan < ApplicationRecord
 
   scope :for_account, ->(account) { where(account: account) }
 
+  def matches_activation_expense?(expense)
+    expense.account_id == account_id &&
+      expense.financial_liability_id == liability_id &&
+      expense.amount == principal_amount
+  end
+
   def actual_balance
     return 0.to_d unless liability
 
@@ -209,9 +215,8 @@ class Financial::Loan < ApplicationRecord
     destinations = [ destination_asset, destination_liability ].compact
     if activation_expense_entry
       errors.add(:base, "a loan funding an expense cannot also have a disbursement destination") if destinations.any?
-      unless activation_expense_entry.account_id == account_id && activation_expense_entry.financial_loan_id == id &&
-          activation_expense_entry.entry_type == "liability_charge" && activation_expense_entry.financial_liability_id == liability_id &&
-          activation_expense_entry.amount == principal_amount
+      unless activation_expense_entry.liability_charge? && activation_expense_entry.financial_loan_id == id &&
+          matches_activation_expense?(activation_expense_entry)
         errors.add(:activation_expense_entry, "must match this loan's liability and principal")
       end
     else
