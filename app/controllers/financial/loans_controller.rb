@@ -71,9 +71,18 @@ class Financial::LoansController < ApplicationController
   end
 
   def activate
-    plan = Financial::Plan.for_account(Current.account).find(params[:plan_id])
-    result = Financial::Loans::ActivateService.call(loan: @loan, plan: plan)
-    redirect_to finance_loan_path(@loan), notice: ("Loan activated and disbursed" if result.success?), alert: (result.error_message unless result.success?)
+    result = case params[:activation_kind]
+    when "existing_expense"
+      expense = Financial::Entry.for_account(Current.account).find(params[:expense_id])
+      Financial::Loan::BillActivation.create(loan: @loan, expense: expense)
+    when "new_expense"
+      category = Category.for_account(Current.account).find(params[:category_id])
+      Financial::Loan::BillActivation.create(loan: @loan, category: category, description: params[:description], entry_date: params[:entry_date])
+    else
+      plan = Financial::Plan.for_account(Current.account).find(params[:plan_id]) if params[:plan_id].present?
+      Financial::Loans::ActivateService.call(loan: @loan, plan: plan, entry_date: params[:entry_date].presence)
+    end
+    redirect_to finance_loan_path(@loan), notice: ("Loan activated" if result.success?), alert: (result.error_message unless result.success?)
   end
 
   def status
@@ -90,8 +99,9 @@ class Financial::LoansController < ApplicationController
   end
 
   def undo_disbursement
+    direct_expense = @loan.activation_expense_entry.present?
     if @loan.undo_disbursement
-      redirect_to finance_loan_path(@loan), notice: "Loan disbursement undone"
+      redirect_to finance_loan_path(@loan), notice: (direct_expense ? "Loan activation undone; bill expense retained" : "Loan disbursement undone")
     else
       redirect_to finance_loan_path(@loan), alert: @loan.errors.full_messages.to_sentence
     end
