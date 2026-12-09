@@ -73,6 +73,10 @@ class Financial::Entry < ApplicationRecord
     entry_type == "liability_charge"
   end
 
+  def unlinked_liability_charge?
+    liability_charge? && financial_loan_id.nil?
+  end
+
   def classification_required?
     entry_type.in?(%w[outflow liability_charge])
   end
