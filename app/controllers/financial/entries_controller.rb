@@ -95,6 +95,11 @@ module Financial
     end
 
     def destroy
+      if Financial::Loan.for_account(Current.account).exists?(activation_expense_entry_id: @financial_entry.id)
+        redirect_to finance_entry_path(@financial_entry), alert: "Undo the loan activation before deleting this expense"
+        return
+      end
+
       planned_expense = @financial_entry.planned_expense
       legacy_expense  = @financial_entry.expense
       ActiveRecord::Base.transaction do
