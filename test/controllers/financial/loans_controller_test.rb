@@ -35,6 +35,223 @@ class Financial::LoansControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{finance_loan_path(loan)}']", text: /Car simulation/
   end
 
+  test "activates a loan without a plan on the selected receipt date" do
+    liability = Financial::Liability.create!(account: @account, name: "Unplanned debt", liability_type: "personal_credit", status: "active")
+    asset = Financial::Asset.create!(account: @account, name: "Unplanned cash", account_type: "checking", status: "active")
+    loan = Financial::Loan.create!(account: @account, name: "Already received", principal_amount: 500, liability: liability, destination_asset: asset)
+    received_on = Date.new(2026, 10, 30)
+
+    get finance_loan_path(loan)
+    assert_select "form[action='#{activate_finance_loan_path(loan)}']" do
+      assert_select "select[name='plan_id']:not([required]) option[value='']", text: "No plan"
+      assert_select "input[name='entry_date'][type='date'][required]"
+    end
+
+    assert_difference("Financial::Entry.count", 1) do
+      assert_no_difference("Financial::Plan::FundingSource.count") do
+        post activate_finance_loan_path(loan), params: { plan_id: "", entry_date: received_on.iso8601 }
+      end
+    end
+
+    assert_redirected_to finance_loan_path(loan)
+    entry = loan.entries.find_by!(entry_type: "loan_disbursement")
+    assert_equal received_on, entry.entry_date
+    assert_nil entry.income_event
+    assert_nil entry.funding_source
+    assert_equal 500.to_d, liability.current_balance
+    assert_equal "active", loan.reload.lifecycle_status
+
+    assert_no_difference("Financial::Entry.count") do
+      post activate_finance_loan_path(loan), params: { plan_id: "", entry_date: Date.current.iso8601 }
+    end
+    assert_equal received_on, entry.reload.entry_date
+
+    assert_difference("Financial::Entry.count", -1) do
+      delete disbursement_finance_loan_path(loan)
+    end
+    assert_equal "simulated", loan.reload.lifecycle_status
+  end
+
+  test "records and reverses a dated disbursement fee without a plan" do
+    liability = Financial::Liability.create!(account: @account, name: "Advance debt", liability_type: "personal_credit", status: "active")
+    asset = Financial::Asset.create!(account: @account, name: "Advance cash", account_type: "checking", status: "active")
+    category = Category.create!(account: @account, name: "Advance fees")
+    loan = Financial::Loan.create!(account: @account, name: "Cash advance", principal_amount: 500, disbursement_fee_amount: 25, liability: liability, destination_asset: asset, interest_category: category)
+    received_on = Date.new(2026, 10, 30)
+
+    assert_difference("Financial::Entry.count", 2) do
+      assert_no_difference("Financial::Plan::FundingSource.count") do
+        post activate_finance_loan_path(loan), params: { entry_date: received_on.iso8601 }
+      end
+    end
+
+    payout = loan.entries.find_by!(entry_type: "loan_disbursement")
+    fee = loan.reload.disbursement_fee_entry
+    assert_equal 475.to_d, payout.amount
+    assert_equal 25.to_d, fee.amount
+    assert_equal received_on, payout.entry_date
+    assert_equal received_on, fee.entry_date
+    assert_equal 500.to_d, loan.actual_balance
+
+    assert_difference("Financial::Entry.count", -2) do
+      delete disbursement_finance_loan_path(loan)
+    end
+    assert_equal "simulated", loan.reload.lifecycle_status
+    assert_equal 0.to_d, liability.current_balance
+  end
+
+  test "records the selected receipt date while linking a loan to a plan" do
+    liability = Financial::Liability.create!(account: @account, name: "Planned debt", liability_type: "personal_credit", status: "active")
+    asset = Financial::Asset.create!(account: @account, name: "Planned cash", account_type: "checking", status: "active")
+    plan = Financial::Plan.create!(account: @account, name: "Borrowing plan", planned_for: Date.new(2026, 11, 15), expected_amount: 1)
+    loan = Financial::Loan.create!(account: @account, name: "Planned borrowing", principal_amount: 500, liability: liability, destination_asset: asset)
+
+    post activate_finance_loan_path(loan), params: { plan_id: plan.id, entry_date: "2026-11-03" }
+
+    assert_redirected_to finance_loan_path(loan)
+    entry = loan.entries.find_by!(entry_type: "loan_disbursement")
+    assert_equal Date.new(2026, 11, 3), entry.entry_date
+    assert_equal plan.id, entry.income_event_id
+    assert_equal plan.planned_for, entry.funding_source.expected_date
+    assert_equal "received", entry.funding_source.resolution
+  end
+
+  test "rejects an invalid receipt date without activating the loan" do
+    liability = Financial::Liability.create!(account: @account, name: "Invalid date debt", liability_type: "personal_credit", status: "active")
+    asset = Financial::Asset.create!(account: @account, name: "Invalid date cash", account_type: "checking", status: "active")
+    loan = Financial::Loan.create!(account: @account, name: "Invalid date loan", principal_amount: 500, liability: liability, destination_asset: asset)
+
+    assert_no_difference("Financial::Entry.count") do
+      post activate_finance_loan_path(loan), params: { entry_date: "not-a-date" }
+    end
+
+    assert_equal "simulated", loan.reload.lifecycle_status
+    assert_match(/valid disbursement date/, flash[:alert])
+  end
+
+  test "activates from an existing bill charge without duplicating debt or changing its date" do
+    liability = Financial::Liability.create!(account: @account, name: "Bill loan debt", liability_type: "personal_credit", status: "active")
+    category = Category.create!(account: @account, name: "Electricity")
+    expense = Financial::Entry.create!(account: @account, financial_liability: liability, category: category, entry_type: "liability_charge", entry_date: Date.new(2026, 10, 30), amount: 500, description: "Electricity bill")
+    loan = Financial::Loan.create!(account: @account, name: "Electricity loan", principal_amount: 500, liability: liability)
+
+    get finance_loan_path(loan)
+    assert_select "form[action='#{activate_finance_loan_path(loan)}'] select[name='expense_id'] option[value='#{expense.id}']"
+
+    assert_no_difference("Financial::Entry.count") do
+      post activate_finance_loan_path(loan), params: { activation_kind: "existing_expense", expense_id: expense.id }
+    end
+
+    assert_redirected_to finance_loan_path(loan)
+    assert_equal "active", loan.reload.lifecycle_status
+    assert_equal expense.id, loan.activation_expense_entry_id
+    assert_equal loan.id, expense.reload.financial_loan_id
+    assert_equal Date.new(2026, 10, 30), expense.entry_date
+    assert_equal 500.to_d, loan.actual_balance
+    assert_equal 500.to_d, liability.current_balance
+    assert_not loan.entries.where(entry_type: "loan_disbursement").exists?
+
+    assert_no_difference("Financial::Entry.count") do
+      post activate_finance_loan_path(loan), params: { entry_date: Date.current.iso8601 }
+    end
+    assert_match(/already activated with a bill expense/, flash[:alert])
+
+    assert_no_difference("Financial::Entry.count") do
+      delete finance_entry_path(expense)
+    end
+    assert_redirected_to finance_entry_path(expense)
+    assert_match(/Undo the loan activation/, flash[:alert])
+
+    assert_no_difference("Financial::Entry.count") do
+      delete disbursement_finance_loan_path(loan)
+    end
+    assert_equal "simulated", loan.reload.lifecycle_status
+    assert_nil expense.reload.financial_loan_id
+    assert_equal 500.to_d, liability.current_balance
+  end
+
+  test "creates a dated bill charge when activating a loan that paid a service directly" do
+    liability = Financial::Liability.create!(account: @account, name: "Direct bill debt", liability_type: "personal_credit", status: "active")
+    asset = Financial::Asset.create!(account: @account, name: "Unused destination", account_type: "checking", status: "active")
+    category = Category.create!(account: @account, name: "Direct bill utilities")
+    loan = Financial::Loan.create!(account: @account, name: "Utility loan", principal_amount: 750, liability: liability, destination_asset: asset)
+
+    assert_difference("Financial::Entry.count", 1) do
+      post activate_finance_loan_path(loan), params: { activation_kind: "new_expense", category_id: category.id, description: "Power bill", entry_date: "2026-10-25" }
+    end
+
+    assert_redirected_to finance_loan_path(loan)
+    assert_equal "active", loan.reload.lifecycle_status
+    assert_nil loan.destination_asset
+    entry = loan.activation_expense_entry
+    assert_equal "liability_charge", entry.entry_type
+    assert_equal Date.new(2026, 10, 25), entry.entry_date
+    assert_equal category, entry.category
+    assert_equal 750.to_d, entry.amount
+    assert_equal 750.to_d, liability.current_balance
+    assert_not loan.entries.where(entry_type: "loan_disbursement").exists?
+
+    assert_not entry.update(amount: 700)
+    entry.reload
+    other_liability = Financial::Liability.create!(account: @account, name: "Other direct bill debt", liability_type: "personal_credit", status: "active")
+    assert_not loan.update(liability: other_liability)
+  end
+
+  test "preserves the activation expense when editing and reopening a paid loan" do
+    liability = Financial::Liability.create!(account: @account, name: "Bill lender", liability_type: "personal_credit", status: "active")
+    other_liability = Financial::Liability.create!(account: @account, name: "Other lender", liability_type: "personal_credit", status: "active")
+    category = Category.create!(account: @account, name: "Paid loan utilities")
+    loan = Financial::Loan.create!(account: @account, name: "Bill loan", principal_amount: 500, liability: liability)
+
+    post activate_finance_loan_path(loan), params: { activation_kind: "new_expense", category_id: category.id, description: "Power bill", entry_date: "2026-10-25" }
+    patch status_finance_loan_path(loan), params: { lifecycle_status: "paid" }
+    assert_equal "paid", loan.reload.lifecycle_status
+    expense = loan.activation_expense_entry
+
+    patch finance_loan_path(loan), params: { financial_loan: { liability_id: other_liability.id } }
+    assert_response :unprocessable_entity
+    assert_equal liability.id, loan.reload.liability_id
+
+    patch finance_loan_path(loan), params: { financial_loan: { principal_amount: 600 } }
+    assert_response :unprocessable_entity
+    assert_equal 500.to_d, loan.reload.principal_amount
+
+    patch finance_loan_path(loan), params: { financial_loan: { notes: "Paid in full" } }
+    assert_redirected_to finance_loan_path(loan)
+    assert_equal "Paid in full", loan.reload.notes
+
+    patch status_finance_loan_path(loan), params: { lifecycle_status: "active" }
+    assert_equal "active", loan.reload.lifecycle_status
+    assert_equal expense.id, loan.activation_expense_entry_id
+    assert_equal 500.to_d, loan.actual_balance
+  end
+
+  test "rejects a bill charge for a different amount" do
+    liability = Financial::Liability.create!(account: @account, name: "Mismatch debt", liability_type: "personal_credit", status: "active")
+    category = Category.create!(account: @account, name: "Mismatch bill")
+    expense = Financial::Entry.create!(account: @account, financial_liability: liability, category: category, entry_type: "liability_charge", entry_date: Date.current, amount: 400, description: "Partial bill")
+    loan = Financial::Loan.create!(account: @account, name: "Full bill loan", principal_amount: 500, liability: liability)
+
+    post activate_finance_loan_path(loan), params: { activation_kind: "existing_expense", expense_id: expense.id }
+
+    assert_equal "simulated", loan.reload.lifecycle_status
+    assert_nil expense.reload.financial_loan_id
+    assert_match(/full principal/, flash[:alert])
+  end
+
+  test "rejects direct bill activation with a configured payout fee" do
+    liability = Financial::Liability.create!(account: @account, name: "Bill debt with fee", liability_type: "personal_credit", status: "active")
+    category = Category.create!(account: @account, name: "Bill fees")
+    loan = Financial::Loan.create!(account: @account, name: "Bill loan with fee", principal_amount: 500, disbursement_fee_amount: 25, liability: liability)
+
+    assert_no_difference("Financial::Entry.count") do
+      post activate_finance_loan_path(loan), params: { activation_kind: "new_expense", category_id: category.id, description: "Power bill", entry_date: "2026-10-25" }
+    end
+
+    assert_equal "simulated", loan.reload.lifecycle_status
+    assert_match(/remove the withdrawal \/ transfer fee/i, flash[:alert])
+  end
+
   test "shows installment payment progress on the loan list" do
     loan = Financial::Loan.create!(account: @account, name: "Progress loan", principal_amount: 300)
     3.times do |index|
@@ -235,6 +452,22 @@ class Financial::LoansControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ 1_165.to_d, 1_165.to_d ], loan.installments.order(:installment_number).pluck(:expected_amount)
   end
 
+  test "planning an installment reserves its payment from the selected plan" do
+    liability = Financial::Liability.create!(account: @account, name: "Reserved installment debt", liability_type: "personal_credit", status: "active")
+    asset = Financial::Asset.create!(account: @account, name: "Reserved installment cash", account_type: "checking", status: "active")
+    plan = Financial::Plan.create!(account: @account, name: "Reserved installment plan", planned_for: Date.current, expected_amount: 1)
+    loan = Financial::Loan.create!(account: @account, name: "Reserved installment loan", principal_amount: 500, liability: liability, destination_asset: asset, lifecycle_status: "active")
+    installment = Financial::Loan::Installment.create!(account: @account, financial_loan: loan, installment_number: 1, due_date: Date.current, expected_amount: 250, expected_principal: 250, expected_interest: 0)
+
+    post finance_loan_installment_plan_path(loan, installment), params: { plan_id: plan.id, financial_account_id: asset.id }
+
+    assert_redirected_to finance_loan_path(loan)
+    transaction = installment.reload.planned_transaction
+    assert_equal "liability_payment", transaction.kind
+    assert transaction.commits_plan_funds?
+    assert_equal 250.to_d, Financial::Plans::Overview.for(Financial::Plan.where(id: plan.id)).planned_consumption
+  end
+
   test "creates a schedule with a different beginning payment" do
     loan = Financial::Loan.create!(
       account: @account,
@@ -314,7 +547,7 @@ class Financial::LoansControllerTest < ActionDispatch::IntegrationTest
       assert_select "form[action='#{history_finance_loan_installment_path(loan, installment)}']"
       assert_select "p", text: /installment remains available to plan again/i
     end
-    assert_select "a[href='#{disbursement_finance_loan_path(loan)}'][data-turbo-confirm*='actual payout, fee charge, and borrowed funding source']"
+    assert_select "a[href='#{disbursement_finance_loan_path(loan)}'][data-turbo-confirm*='actual payout and any associated fee or borrowed funding source']"
 
     assert_no_difference("Financial::Plan::FundingSource.count") do
       delete disbursement_finance_loan_path(loan)

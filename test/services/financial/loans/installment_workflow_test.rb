@@ -30,12 +30,17 @@ class Financial::Loans::InstallmentWorkflowTest < ActiveSupport::TestCase
     planned = Financial::Loans::PlanInstallmentService.call(installment: installment, plan: plan, source_account: asset)
     assert planned.success?
     assert_equal "liability_payment", planned.planned_transaction.kind
+    assert planned.planned_transaction.commits_plan_funds?
+    assert planned.planned_transaction.reduces_plan_balance?
+    assert_not planned.planned_transaction.budget_consuming?
+    assert_equal installment.expected_amount, Financial::Plan::Projection.for(plan).planned_consumption
 
     applied = Financial::PlannedTransactions::ApplyService.call(planned_transaction: planned.planned_transaction)
     assert applied.success?
     assert_equal applied.entry, installment.reload.payment_entry
     assert_equal "paid", installment.resolution
     assert_equal loan, applied.entry.financial_loan
+    assert planned.planned_transaction.reload.commits_plan_funds?
   ensure
     Current.account = nil
   end
