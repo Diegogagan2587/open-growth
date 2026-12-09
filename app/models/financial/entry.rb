@@ -69,6 +69,10 @@ class Financial::Entry < ApplicationRecord
     entry_type.in?(EXPENSE_ENTRY_TYPES)
   end
 
+  def liability_charge?
+    entry_type == "liability_charge"
+  end
+
   def classification_required?
     entry_type.in?(%w[outflow liability_charge])
   end
@@ -230,7 +234,7 @@ class Financial::Entry < ApplicationRecord
 
   def loan_activation_expense_stays_compatible
     return unless id && financial_loan && financial_loan.activation_expense_entry_id == id
-    return if entry_type == "liability_charge" && financial_liability_id == financial_loan.liability_id && amount == financial_loan.principal_amount
+    return if liability_charge? && financial_liability_id == financial_loan.liability_id && amount == financial_loan.principal_amount
 
     errors.add(:base, "loan activation expense must match the loan's liability and principal")
   end
