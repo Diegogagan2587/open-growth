@@ -24,6 +24,7 @@ class Financial::LoansController < ApplicationController
     @installments = installments.order(:installment_number)
     @entries = @loan.entries.by_date
     @first_payment_date = @loan.first_payment_date || @loan.installments.minimum(:due_date)
+    @eligible_expenses = @loan.eligible_activation_expenses if @loan.simulated?
   end
 
   def new

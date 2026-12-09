@@ -30,6 +30,16 @@ class Financial::Loan < ApplicationRecord
 
   scope :for_account, ->(account) { where(account: account) }
 
+  def simulated?
+    lifecycle_status == "simulated"
+  end
+
+  def eligible_activation_expenses
+    Financial::Entry.for_account(account)
+      .where(entry_type: "liability_charge", financial_liability_id: liability_id, financial_loan_id: nil, amount: principal_amount)
+      .order(entry_date: :desc, id: :desc)
+  end
+
   def matches_activation_expense?(expense)
     expense.account_id == account_id &&
       expense.financial_liability_id == liability_id &&
