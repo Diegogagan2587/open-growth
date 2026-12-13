@@ -7,6 +7,6 @@ class SidebarHeaderComponentTest < ViewComponent::TestCase
     rendered = render_inline(SidebarHeaderComponent.new)
 
     assert rendered.css("a[href='/']").any?
-    assert_includes rendered.text, "Open Budget"
+    assert_includes rendered.text, "Open Growth"
   end
 end

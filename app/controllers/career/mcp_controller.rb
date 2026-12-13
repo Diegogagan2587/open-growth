@@ -5,7 +5,7 @@ class Career::McpController < ActionController::Metal
     TRANSPORT_LOCK.synchronize do
       configuration = Career::McpConfiguration
       @transport ||= MCP::Server::Transports::StreamableHTTPTransport.new(
-        MCP::Server.new(name: "Open Budget Career", version: "1.0.0", tools: Career::McpTools.definitions),
+        MCP::Server.new(name: "Open Growth Career", version: "1.0.0", tools: Career::McpTools.definitions),
         stateless: true, enable_json_response: true, serve_subscriptions_listen: false,
         allowed_hosts: [ URI.parse(configuration.origin).host ], allowed_origins: [ configuration.origin ],
         max_request_bytes: 128.kilobytes, token_verifier: self, resource_metadata: configuration.resource_metadata

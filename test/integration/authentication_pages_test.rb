@@ -5,7 +5,7 @@ class AuthenticationPagesTest < ActionDispatch::IntegrationTest
     get new_session_path
 
     assert_response :success
-    assert_select "title", "Sign in · Open Budget"
+    assert_select "title", "Sign in · Open Growth"
     assert_select "main nav", count: 0
     assert_select "[data-controller~='sidebar']", count: 0
     assert_select "label[for='email_address']", "Email address"
