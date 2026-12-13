@@ -32,6 +32,13 @@ class Career::McpTools
         offset: { type: "integer", minimum: 0, maximum: 2**31 - 51, default: 0 }
       }),
       tool(:get_job_application, "Read posting details, current application status, and any recorded submission by tracker ID.", { id: ID }, required: [ :id ]),
+      tool(:list_financial_transactions, "Read actual financial transactions for the authorized household. Results are actual entries, not planned transactions.", {
+        from: { type: "string", format: "date" }, to: { type: "string", format: "date" },
+        entry_type: { type: "string", enum: Financial::Entry::ENTRY_TYPES },
+        limit: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+        offset: { type: "integer", minimum: 0, maximum: 2**31 - 101, default: 0 }
+      }),
+      tool(:get_financial_transaction, "Read one actual financial transaction by ID from the authorized household.", { id: ID }, required: [ :id ]),
       tool(:save_job_posting, "Save a discovered posting in the Saved status with optional details such as a fit score from 0 to 100. Retries by posting URL return the existing record.",
         posting_fields, required: [ :company_name, :role_title, :job_url ], write: true),
       tool(:update_job_application, "Edit posting details by tracker ID. Include only the fields to change, such as fit_score, job_description, or notes. Use the status or submission tool for those actions.",
@@ -159,6 +166,31 @@ class Career::McpTools
       submission(record), record.slice(:source, :remote_type, :location, :salary_min, :salary_max, :priority, :fit_score, :found_on, :job_description, :notes),
       currency: record.salary_currency
     )
+  end
+
+  def list_financial_transactions(from: nil, to: nil, entry_type: nil, limit: 20, offset: 0)
+    records = financial_entries.by_date
+    records = records.where(entry_date: Date.iso8601(from)..) if from
+    records = records.where(entry_date: ..Date.iso8601(to)) if to
+    records = records.where(entry_type: entry_type) if entry_type
+    page = records.limit(limit + 1).offset(offset).to_a
+    { transactions: page.first(limit).map { |entry| financial_transaction_summary(entry) }, next_offset: (offset + limit if page.length > limit) }
+  rescue Date::Error
+    raise ArgumentError, "Provide from and to dates in YYYY-MM-DD format."
+  end
+
+  def get_financial_transaction(id:)
+    financial_transaction_summary(financial_entries.find(id))
+  end
+
+  def financial_entries
+    Financial::Entry.for_account(@membership.account)
+  end
+
+  def financial_transaction_summary(entry)
+    entry.slice(:id, :entry_type, :entry_date, :entry_time, :amount, :description, :notes, :category_id,
+      :financial_account_id, :counterparty_financial_account_id, :financial_liability_id,
+      :counterparty_financial_liability_id, :planned_expense_id, :budget_period_id)
   end
 
   def save_job_posting(**params)
