@@ -1,7 +1,7 @@
-# Open Budget Requirements
+# Open Growth Requirements
 
 ## 1. Purpose
-Open Budget is a household finance application for planning, tracking, and executing money flows with enough forward visibility to reduce missed payments, overdrafts, and unnecessary mental load.
+Open Growth is an application for planning and reviewing progress across finances, career, household life, and habits, with enough forward visibility to reduce missed payments, overdrafts, and unnecessary mental load.
 
 The app is focused on:
 - planning future income and expenses

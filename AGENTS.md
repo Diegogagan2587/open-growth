@@ -1,10 +1,10 @@
-# Open Budget agent instructions
+# Open Growth agent instructions
 
 Maintain shared repository guidance here. Tool-specific instruction files should point here. See the [README](README.md) for setup and features, the [roadmap](VISION_AND_ROADMAP.md) for project direction, and the [constitution](.specify/memory/constitution.md) for binding project principles.
 
 ## Development and verification
 
-- Open Budget uses Rails 8.1, PostgreSQL, ViewComponent 4, Tailwind CSS, and Hotwire. Check `Gemfile.lock` for the exact versions.
+- Open Growth uses Rails 8.1, PostgreSQL, ViewComponent 4, Tailwind CSS, and Hotwire. Check `Gemfile.lock` for the exact versions.
 - Run `bin/dev` to start the web server, jobs, and Tailwind watcher. Use `bin/rails console` for inspection and `bin/rails db:migrate` for migrations. `bin/rails db:reset` recreates the configured database and discards its data.
 - Run `bin/rails test` for the Rails suite or `bin/rails test test/models/income_event_test.rb` for a focused run. Run `bin/rails test:system` for system tests. See [CI](.github/workflows/ci.yml) for the configured checks.
 - Run `bin/rubocop` for Ruby linting, `npm run herb:lint` for changed HTML/ERB views, and `bin/brakeman` for Rails security analysis. Run applicable checks before merge.

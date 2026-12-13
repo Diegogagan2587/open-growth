@@ -1,6 +1,6 @@
-# Code quality checks worth enforcing in Open Budget
+# Code quality checks worth enforcing in Open Growth
 
-The vault notes on durable software, red–green–refactor, and Spec Kit point toward fast feedback for repeatable checks and behavioral tests for important outcomes. Open Budget already checks Rails generator use in Codex, runs RuboCop and Herb at the end of a Codex turn, and runs RuboCop, Herb, Brakeman, Rails tests, and hook tests in CI. Use that existing workflow for the recommendations below. [Project guidance](../AGENTS.md), [Codex hooks](../.codex/hooks.json), [CI workflow](../.github/workflows/ci.yml)
+The vault notes on durable software, red–green–refactor, and Spec Kit point toward fast feedback for repeatable checks and behavioral tests for important outcomes. Open Growth already checks Rails generator use in Codex, runs RuboCop and Herb at the end of a Codex turn, and runs RuboCop, Herb, Brakeman, Rails tests, and hook tests in CI. Use that existing workflow for the recommendations below. [Project guidance](../AGENTS.md), [Codex hooks](../.codex/hooks.json), [CI workflow](../.github/workflows/ci.yml)
 
 ## Recommended Codex checks
 

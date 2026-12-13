@@ -1,6 +1,6 @@
 # Connect to the career tracker
 
-The production endpoint is `https://dashboard.dvloper-z.com/mcp/career`. It uses Streamable HTTP and OAuth 2.0 authorization code with S256 PKCE. Sign in to Open Budget and approve the household shown on the consent page.
+The production endpoint is `https://dashboard.dvloper-z.com/mcp/career`. It uses Streamable HTTP and OAuth 2.0 authorization code with S256 PKCE. Sign in to Open Growth and approve the household shown on the consent page.
 
 ## Deploy and register the clients
 
@@ -27,7 +27,7 @@ The client IDs are `chatgpt.uid` and `claude.uid`. Copy `chatgpt.plaintext_secre
 
 ## ChatGPT Desktop on the local development server
 
-Start the local Rails app with `OPEN_BUDGET_MCP_ORIGIN=http://localhost:3000 bin/dev`. In Open Budget, open **Settings → MCP access** for the household you want to connect, then generate a token. Read access is always included; enable write access only when ChatGPT should save postings or change application status. The token is shown once, expires after 90 days, and can be revoked from the same page.
+Start the local Rails app with `OPEN_BUDGET_MCP_ORIGIN=http://localhost:3000 bin/dev`. In Open Growth, open **Settings → MCP access** for the household you want to connect, then generate a token. Read access is always included; enable write access only when ChatGPT should save postings or change application status. The token is shown once, expires after 90 days, and can be revoked from the same page.
 
 In ChatGPT Desktop on that computer, add a server with **Type** set to **Streamable HTTP** and the endpoint shown on the Rails page. Leave **Bearer token env var** empty unless you configured that environment variable for ChatGPT. Under **Headers**, use `Authorization` as the key and `Bearer <copied token>` as the value. ChatGPT Desktop stores this header in its local MCP configuration; do not paste the token into chat or commit it. The Settings page is household-scoped, so a token created while another household is selected has access only to that household.
 
@@ -35,7 +35,7 @@ After saving and restarting the desktop MCP connection, authenticate is not requ
 
 ## ChatGPT web
 
-Open **Plugins → Add custom MCP server** in a workspace that allows custom MCP servers. Enter the endpoint, choose OAuth authentication, and configure the registered ChatGPT client ID and secret. Use the exact production callback shown in the server's management page when registering the client. Install the plugin, open it in a conversation, and authorize it through the Open Budget sign-in and consent screens. [ChatGPT documentation](https://developers.openai.com/api/docs/guides/custom-mcp-server) · [OAuth callback documentation](https://developers.openai.com/plugins/build/auth#redirect-url)
+Open **Plugins → Add custom MCP server** in a workspace that allows custom MCP servers. Enter the endpoint, choose OAuth authentication, and configure the registered ChatGPT client ID and secret. Use the exact production callback shown in the server's management page when registering the client. Install the plugin, open it in a conversation, and authorize it through the Open Growth sign-in and consent screens. [ChatGPT documentation](https://developers.openai.com/api/docs/guides/custom-mcp-server) · [OAuth callback documentation](https://developers.openai.com/plugins/build/auth#redirect-url)
 
 ## Claude Code
 
@@ -49,7 +49,7 @@ Run `/mcp` in Claude Code to sign in and approve the household. Use the same cal
 
 After deployment, the public OAuth metadata route at `/.well-known/oauth-protected-resource/mcp/career` should return HTTP 200. An MCP request without an access token should return HTTP 401 with a `WWW-Authenticate` header.
 
-Connect an authorized client and discover the tools, then call `list_job_applications` with `{"limit":1}`. Pass the returned ID to `get_job_application`. A suitable prompt is “List the Open Budget career tools, then show one posting already in my tracker. Use read-only tools.” If the household has zero records, the list returns empty.
+Connect an authorized client and discover the tools, then call `list_job_applications` with `{"limit":1}`. Pass the returned ID to `get_job_application`. A suitable prompt is “List the Open Growth career tools, then show one posting already in my tracker. Use read-only tools.” If the household has zero records, the list returns empty.
 
 - `list_job_applications` and `get_job_application` read existing records.
 - `save_job_posting`, `update_job_application`, `record_job_application_submission`, and `update_job_application_status` write to the tracker.

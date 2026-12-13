@@ -33,7 +33,7 @@ Open Growth applies the same planning and review workflow across four areas of p
 
 ## Brand Commitments
 
-Open Growth is the intended product name. Existing repository documentation and app screens may still use Open Budget.
+Open Growth is the product name used across the repository and app.
 
 ## Evidence on Hand
 

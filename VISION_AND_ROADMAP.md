@@ -4,7 +4,7 @@
 
 This document captures the philosophical vision, intentions, and future roadmap for this application. It complements the technical README.md by focusing on the "why" and "where" rather than the "how."
 
-The vision is called **"House Brain"**—an external brain for the household that remembers obligations, anticipates needs, and reduces cognitive load. The current implementation is named **"Open Budget"** and represents the first stage of this vision, focusing on event-oriented financial planning.
+The vision is called **"House Brain"**—an external brain for the household that remembers obligations, anticipates needs, and reduces cognitive load. The current implementation, **Open Growth**, represents this vision through event-oriented financial planning and broader personal progress tracking.
 
 This document describes where we are today, where we're going, and the principles that guide our decisions along the way.
 
@@ -12,7 +12,7 @@ This document describes where we are today, where we're going, and the principle
 
 ## What This Application Is Today
 
-House Brain (currently implemented as Open Budget) is an **event-oriented financial planning system**, designed to provide future visibility, prevent negative liquidity, and reduce cognitive load.
+Open Growth is an **event-oriented personal planning system**, designed to provide future visibility, prevent negative liquidity, and reduce cognitive load.
 
 It is not a generic expense tracking app. It is a tool for **simulation, execution, and learning** based on how money actually enters and exits your life.
 

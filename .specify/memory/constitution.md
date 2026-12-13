@@ -30,7 +30,7 @@ Sync Impact Report
   - define STYLE.md coding and implementation conventions
 -->
 
-# Open Budget Constitution
+# Open Growth Constitution
 
 ## Core Principles
 
@@ -135,7 +135,7 @@ User-facing screens MUST preserve clear labels, semantic markup, meaningful stat
 indicators, keyboard-accessible controls, readable contrast, responsive layouts, and
 accessible interaction states.
 
-Open Budget deliberately uses a shared component system as a consistency boundary,
+Open Growth deliberately uses a shared component system as a consistency boundary,
 including during AI-assisted development. Repeated UI patterns MUST use an existing
 project component when one provides the needed behavior. Views SHOULD compose
 established components rather than recreate raw styled controls.
@@ -237,7 +237,7 @@ merge.
 
 Project requirements that can reasonably be enforced mechanically SHOULD be enforced
 through CI or repository tooling rather than relying exclusively on written
-instructions. New tooling SHOULD be added only when it addresses a concrete Open Budget
+instructions. New tooling SHOULD be added only when it addresses a concrete Open Growth
 need.
 
 Operational instructions for coding agents SHOULD require agents to inspect existing

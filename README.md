@@ -1,4 +1,4 @@
-# Open Budget - Personal Budget Management App
+# Open Growth - Personal Finance and Household Progress App
 
 A comprehensive Ruby on Rails application to manage budgets, income events, expenses, shopping lists, and home inventory with PostgreSQL as the database. It allows you to create budget periods (monthly, quarterly, custom), plan expenses for each income payment, track expenses by category, manage shopping lists with budget integration, track household inventory, and view dynamic pace calculations to monitor spending.
 
