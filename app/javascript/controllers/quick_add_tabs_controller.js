@@ -5,6 +5,19 @@ export default class extends Controller {
   static values = { activeTab: String }
 
   connect() {
+    // The financial modal can come from a cached response rendered on another date.
+    const now = new Date()
+    const month = String(now.getMonth() + 1).padStart(2, "0")
+    const day = String(now.getDate()).padStart(2, "0")
+    const today = `${now.getFullYear()}-${month}-${day}`
+
+    this.element.querySelectorAll("input[type='date']").forEach(field => {
+      if (field.value === field.defaultValue) {
+        field.defaultValue = today
+        field.value = today
+      }
+    })
+
     // Show first tab by default
     this.selectTab(this.tabTargets[0])
   }
