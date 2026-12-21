@@ -109,7 +109,7 @@ class Career::McpControllerTest < ActionDispatch::IntegrationTest
       assert_response :accepted
 
       tools = rpc("tools/list", {}, token: token).dig("result", "tools")
-      assert_equal 8, tools.size
+      assert_equal 10, tools.size
       assert tools.all? { |tool| tool["description"].present? && tool.dig("inputSchema", "type") == "object" }
       assert_equal %w[get_career_application_profile get_job_application list_job_applications], tools.select { |tool| tool.dig("annotations", "readOnlyHint") }.pluck("name").sort
       status_schema = tools.find { |tool| tool.fetch("name") == "update_job_application_status" }.fetch("inputSchema")
