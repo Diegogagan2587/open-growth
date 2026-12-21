@@ -43,6 +43,10 @@ class Financial::Plan < IncomeEvent
     update!(lifecycle_status: status_before_cancellation || "draft", status_before_cancellation: nil)
   end
 
+  def accepts_planned_transactions?
+    lifecycle_status.in?(%w[draft active])
+  end
+
   def reorder_planned_transactions!(ordered_ids)
     ids = Array(ordered_ids).map(&:to_i)
 
