@@ -6,6 +6,7 @@ class Financial::PlannedTransaction < PlannedExpense
   IMPORTANCES = %w[low normal high essential].freeze
 
   attr_accessor :require_template_route
+  attr_writer :transaction_type
 
   belongs_to :planned_transaction_template, class_name: "Financial::PlannedTransaction::Template", optional: true
   belongs_to :income_event, optional: true
@@ -24,6 +25,11 @@ class Financial::PlannedTransaction < PlannedExpense
   validate :template_route_is_usable, if: :require_template_route
 
   scope :unassigned, -> { where(income_event_id: nil) }
+
+  def transaction_type
+    @transaction_type || (kind.in?(%w[transfer liability_payment]) ? "transfer" : "expense")
+  end
+
 
   def actual_payment_date
     financial_entry&.entry_date
