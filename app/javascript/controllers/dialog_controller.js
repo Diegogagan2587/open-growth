@@ -9,6 +9,7 @@ export default class extends Controller {
 
   open() {
     this.dialog.showModal()
+    this.dialog.querySelector("[autofocus]")?.focus()
   }
 
   close() {
