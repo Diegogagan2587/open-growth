@@ -1,27 +1,65 @@
 class Financial::PlannedTransactionsController < ApplicationController
-  before_action :set_plan, only: [ :index, :create ]
-  before_action :set_planned_transaction, only: [ :update, :destroy, :apply, :move, :skip, :undo_skip ]
+  before_action :set_plan, only: [ :index, :new, :create, :edit, :update, :destroy ]
+  before_action :set_planned_transaction, only: [ :edit, :update, :destroy, :apply, :move, :skip, :undo_skip ]
+  before_action :set_editor_order, only: [ :new, :create, :edit, :update ]
 
   def index
     @planned_transactions = @plan ? @plan.planned_transactions.by_position : Financial::PlannedTransaction.for_account(Current.account).unassigned.order(:planned_for, :created_at)
     @plans = Financial::Plan.for_account(Current.account).where(lifecycle_status: %w[draft active]).chronological unless @plan
   end
 
+  def new
+    unless @plan.accepts_planned_transactions?
+      return redirect_to finance_plan_path(@plan, order: @editor_order), alert: "This plan no longer accepts planned transactions"
+    end
+
+    return render_template_picker if params[:from] == "template"
+
+    @transaction = @plan.planned_transactions.build(account: Current.account, due_date: @plan.planned_for)
+    if params[:template_id].present?
+      @template = find_template
+      @transaction = @template.defaults
+      @transaction.due_date = @plan.planned_for
+      @transaction.require_template_route = true
+      @transaction.valid?
+      @confirmation_key = SecureRandom.uuid
+    end
+    load_form_options
+  end
+
   def create
-    transaction = @plan.planned_transactions.new(planned_transaction_params.merge(account: Current.account, status: "pending_to_pay"))
-    if transaction.save
-      redirect_to finance_plan_path(@plan), notice: "Planned transaction added"
+    return create_from_template if params[:template_id].present?
+
+    @transaction = @plan.planned_transactions.new(planned_transaction_params.merge(account: Current.account, status: "pending_to_pay"))
+    if @transaction.save
+      redirect_to editor_plan_path(anchor: "plan-templates"), status: :see_other, notice: "Planned transaction added"
+    elsif focused_editor?
+      @transaction.transaction_type = params.dig(:planned_transaction, :transaction_type).presence
+      load_form_options
+      render :new, status: :unprocessable_entity
     else
-      redirect_to finance_plan_path(@plan), alert: transaction.errors.full_messages.to_sentence
+      redirect_to finance_plan_path(@plan), alert: @transaction.errors.full_messages.to_sentence
+    end
+  end
+
+  def edit
+    if @plan.accepts_planned_transactions? && (@planned_transaction.pending? || @planned_transaction.financial_entry.present?)
+      load_form_options
+    else
+      redirect_to finance_plan_path(@plan, order: @editor_order), alert: "This transaction is no longer editable"
     end
   end
 
   def update
     attributes = editable_planned_transaction_params
+    message = "Only pending transactions or applied plan commitments can be edited"
     if attributes && @planned_transaction.update(attributes)
-      redirect_to finance_plan_path(@planned_transaction.plan), notice: "Planned transaction updated"
+      redirect_to editor_plan_path(anchor: helpers.dom_id(@planned_transaction, :edit)), status: :see_other, notice: "Planned transaction updated"
+    elsif focused_editor? && attributes
+      load_form_options
+      render :edit, status: :unprocessable_entity
     else
-      redirect_to finance_plan_path(@planned_transaction.plan), alert: @planned_transaction.errors.full_messages.to_sentence.presence || "Only pending transactions or applied plan commitments can be edited"
+      redirect_to finance_plan_path(@planned_transaction.plan), alert: @planned_transaction.errors.full_messages.to_sentence.presence || message
     end
   end
 
@@ -83,12 +121,64 @@ class Financial::PlannedTransactionsController < ApplicationController
 
   private
 
+  def load_form_options
+    @routing_accounts = Financial::Account.for_account(Current.account).active.order(:name, :id).to_a
+    @account_options = @routing_accounts.map do |account|
+      [ "#{account.account_group.humanize} · #{account.name}", "#{account.account_group}:#{account.id}" ]
+    end
+    @categories = Category.for_account(Current.account).order(:name)
+  end
+
+  def create_from_template
+    @template = find_template
+    @confirmation_key = params[:template_confirmation_key].to_s
+    fields = params.expect(planned_transaction: [
+      :description, :amount, :transaction_type, :category_id, :notes, :due_date,
+      :source_selection, :destination_selection, :commits_plan_funds
+    ])
+    @plan.add_from_template!(template: @template, confirmation_key: @confirmation_key, fields: fields)
+    redirect_to finance_plan_path(@plan, order: @editor_order, anchor: "plan-templates"), status: :see_other, notice: "Planned transaction added"
+  rescue ActiveRecord::RecordInvalid => error
+    @transaction = error.record
+    load_form_options
+    render :new, status: :unprocessable_entity
+  end
+
+  def render_template_picker
+    @template_query = params[:q].to_s.strip.first(120)
+    @templates = Financial::PlannedTransaction::Template.for_account(Current.account).by_description
+      .includes(:account, :category, *Financial::PlannedTransaction::Template::ROUTE_ASSOCIATIONS)
+    if @template_query.present?
+      @templates = @templates.where("description ILIKE ?", "%#{ActiveRecord::Base.sanitize_sql_like(@template_query)}%")
+    end
+    @used_template_ids = @plan.planned_transactions.where.not(planned_transaction_template_id: nil)
+      .distinct.pluck(:planned_transaction_template_id).to_set
+    render :templates
+  end
+
+  def set_editor_order
+    @editor_order = params[:order].presence_in(%w[custom due_date])
+  end
+
+  def focused_editor?
+    params[:editor] == "1"
+  end
+
+  def editor_plan_path(anchor:)
+    finance_plan_path(@plan, order: @editor_order, anchor: (anchor if focused_editor?))
+  end
+
+  def find_template
+    Financial::PlannedTransaction::Template.for_account(Current.account).find(params[:template_id])
+  end
+
   def set_plan
     @plan = Financial::Plan.for_account(Current.account).find(params[:plan_id]) if params[:plan_id]
   end
 
   def set_planned_transaction
-    @planned_transaction = Financial::PlannedTransaction.for_account(Current.account).find(params[:id])
+    scope = @plan ? @plan.planned_transactions : Financial::PlannedTransaction.for_account(Current.account)
+    @planned_transaction = scope.find(params[:id])
   end
 
   def planned_transaction_params

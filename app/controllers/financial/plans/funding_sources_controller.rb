@@ -1,22 +1,30 @@
 class Financial::Plans::FundingSourcesController < ApplicationController
   before_action :set_plan
-  before_action :set_funding_source, only: [ :update, :destroy, :receive ]
+  before_action :set_funding_source, only: %i[edit update destroy receive]
 
-  def create
-    source = @plan.funding_sources.new(funding_source_params.merge(account: Current.account))
-    if source.save
-      redirect_to finance_plan_path(@plan), notice: "Funding source added"
+  def new
+    return redirect_to finance_plan_path(@plan), alert: "This plan no longer accepts funding sources" unless @plan.accepts_planned_transactions?
+
+    @funding_source = @plan.funding_sources.build(expected_date: @plan.planned_for, kind: "income")
+    render_editor
+  end
+
+  def edit
+    if @plan.accepts_planned_transactions? && @funding_source.receipt_entry.nil? && @funding_source.kind != "borrowed"
+      render_editor
     else
-      redirect_to finance_plan_path(@plan), alert: source.errors.full_messages.to_sentence
+      redirect_to finance_plan_path(@plan), alert: "This funding source is no longer editable"
     end
   end
 
+  def create
+    @funding_source = @plan.funding_sources.new(funding_source_params.merge(account: Current.account))
+    save_expectation(notice: "Funding source added", anchor: "add-funding-source")
+  end
+
   def update
-    if @funding_source.update(funding_source_params)
-      redirect_to finance_plan_path(@plan), notice: "Funding source updated"
-    else
-      redirect_to finance_plan_path(@plan), alert: @funding_source.errors.full_messages.to_sentence
-    end
+    @funding_source.assign_attributes(funding_source_params)
+    save_expectation(notice: "Funding source updated", anchor: helpers.dom_id(@funding_source, :edit))
   end
 
   def destroy
@@ -42,6 +50,22 @@ class Financial::Plans::FundingSourcesController < ApplicationController
   end
 
   private
+
+  def save_expectation(notice:, anchor:)
+    if @funding_source.save
+      redirect_to finance_plan_path(@plan, order: params[:order].presence_in(%w[custom due_date]), anchor: (anchor if params[:editor] == "1")), status: :see_other, notice: notice
+    elsif params[:editor] == "1"
+      render_editor(status: :unprocessable_entity)
+    else
+      redirect_to finance_plan_path(@plan), alert: @funding_source.errors.full_messages.to_sentence
+    end
+  end
+
+  def render_editor(status: :ok)
+    @assets = Financial::Asset.for_account(Current.account).active.order(:name)
+    @liabilities = Financial::Liability.for_account(Current.account).active.order(:name)
+    render :form, status: status
+  end
 
   def set_plan
     @plan = Financial::Plan.for_account(Current.account).find(params[:plan_id])

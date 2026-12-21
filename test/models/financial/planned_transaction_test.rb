@@ -1,12 +1,17 @@
 require "test_helper"
 
 class Financial::PlannedTransactionTest < ActiveSupport::TestCase
-  test "owns its template interface" do
-    template = Financial::PlannedTransaction::Template.new(total_amount: 125)
+  test "copies reusable defaults without copying the plan, dates, or execution state" do
+    transaction = Financial::PlannedTransaction.find(planned_expenses(:forecast_first_expense).id)
+    template = Financial::PlannedTransaction::Template.from_transaction(transaction)
+    defaults = template.defaults
 
-    assert_equal "expense_templates", Financial::PlannedTransaction::Template.table_name
-    assert_equal 125.to_d, template.default_amount
-    assert_kind_of ExpenseTemplate, template
+    assert_equal transaction.description, defaults.description
+    assert_equal transaction.amount, defaults.amount
+    assert_equal transaction.category, defaults.category
+    assert_equal "pending", defaults.execution_status
+    assert_nil defaults.plan
+    assert_nil defaults.due_date
   end
 
   test "may remain unassigned without a position" do
