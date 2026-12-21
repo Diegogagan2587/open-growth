@@ -5,6 +5,7 @@ class Financial::PlannedTransaction < PlannedExpense
   SKIPPED_EXECUTION_STATUS = "skipped"
   IMPORTANCES = %w[low normal high essential].freeze
 
+  belongs_to :planned_transaction_template, class_name: "Financial::PlannedTransaction::Template", optional: true
   belongs_to :income_event, optional: true
   belongs_to :plan, class_name: "Financial::Plan", foreign_key: :income_event_id, optional: true
 
