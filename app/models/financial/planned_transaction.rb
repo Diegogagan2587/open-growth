@@ -30,6 +30,18 @@ class Financial::PlannedTransaction < PlannedExpense
     @transaction_type || (kind.in?(%w[transfer liability_payment]) ? "transfer" : "expense")
   end
 
+  def assign_template_fields(attributes)
+    self.require_template_route = true
+    self.transaction_type = attributes[:transaction_type].to_s
+    assign_attributes(attributes.slice(:description, :amount, :category_id, :notes, :due_date, :commits_plan_funds))
+    self.source_selection = attributes[:source_selection]
+    if transaction_type == "transfer"
+      self.destination_selection = attributes[:destination_selection]
+      self.category_id = nil
+    else
+      self.commits_plan_funds = false
+    end
+  end
 
   def actual_payment_date
     financial_entry&.entry_date
