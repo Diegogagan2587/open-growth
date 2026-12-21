@@ -60,6 +60,7 @@ Rails.application.routes.draw do
   namespace :finance do
     root to: "finance#index"
     resources :pending_expectations, only: :index
+    resources :planned_transaction_templates, except: :show, controller: "/financial/planned_transaction_templates"
     resources :plans, controller: "/financial/plans" do
       resource :planned_transaction_order, only: :update, controller: "/financial/plans/planned_transaction_orders"
       resource :global_balance_correction, only: :update, controller: "/financial/plans/global_balance_corrections"
