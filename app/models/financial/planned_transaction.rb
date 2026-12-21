@@ -130,6 +130,10 @@ class Financial::PlannedTransaction < PlannedExpense
     end
   end
 
+  def usable_template_account?(financial_account)
+    financial_account&.status == "active" && financial_account.account_id == account_id
+  end
+
   def append_to_plan
     return if income_event_id.blank? || position.present?
 
