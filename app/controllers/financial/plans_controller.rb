@@ -18,13 +18,27 @@ class Financial::PlansController < ApplicationController
 
   def show
     @order = params[:order].to_s.in?(%w[custom due_date]) ? params[:order].to_sym : @plan.default_transaction_order
-    @projection = Financial::Plan::Projection.for(@plan, order: @order)
-    @actuals = Financial::Plan::Actuals.for(@plan)
-    @funding_sources = @plan.funding_sources.includes(:financial_loan, :receipt_entry).order(:expected_date, :id)
-    @planned_transactions = @projection.transactions
-    applied_transactions = @planned_transactions.reject { |transaction| transaction.execution_status == "pending" }
+    projection = Financial::Plan::Projection.for(@plan, order: @order)
+    transactions = projection.transactions
+    applied_transactions = transactions.reject { |transaction| transaction.execution_status == "pending" }
     ActiveRecord::Associations::Preloader.new(records: applied_transactions, associations: :financial_entry).call if applied_transactions.any?
-    @actual_entries = @plan.financial_entries.includes(:category).by_date
+    @workspace = {
+      plan: @plan,
+      order: @order,
+      projection: projection,
+      actuals: Financial::Plan::Actuals.for(@plan),
+      funding_sources: @plan.funding_sources.includes(:financial_loan, :receipt_entry, :expected_destination_asset, :expected_destination_liability).order(:expected_date, :id),
+      planned_transactions: transactions,
+      actual_entries: @plan.financial_entries.includes(:category).by_date,
+      other_plans: @other_plans
+    }
+    if turbo_frame_request_id == "plan-editor"
+      render turbo_stream: [
+        turbo_stream.update("plan-workspace", partial: "financial/plans/workspace", locals: @workspace, method: :morph),
+        turbo_stream.update("flash-container", partial: "shared/flash"),
+        turbo_stream.update("plan-editor", "")
+      ]
+    end
   end
 
   def new
@@ -113,9 +127,6 @@ class Financial::PlansController < ApplicationController
   end
 
   def load_plan_collections
-    @assets = Financial::Asset.for_account(Current.account).active.order(:name)
-    @liabilities = Financial::Liability.for_account(Current.account).active.order(:name)
-    @categories = Category.for_account(Current.account).order(:name)
     @other_plans = Financial::Plan.for_account(Current.account).where(lifecycle_status: %w[draft active]).where.not(id: @plan.id).chronological
   end
 end

@@ -16,9 +16,10 @@ export default class extends Controller {
 
   open() {
     // Render all options
-    this.optionTargets.forEach((option) => option.classList.remove("hidden"))
+    const available = this.availableValues()
+    this.optionTargets.forEach((option) => option.classList.toggle("hidden", !available.has(option.dataset.value)))
     // Keep the empty state visible when the picker has no options.
-    this.emptyTarget.classList.toggle("hidden", this.optionTargets.length > 0)
+    this.emptyTarget.classList.toggle("hidden", this.visibleOptions().length > 0)
     //finaly open the list
     this.openList()
   }
@@ -29,11 +30,12 @@ export default class extends Controller {
 
   filter() {
     const query = this.normalize(this.inputTarget.value)
+    const available = this.availableValues()
     let visibleCount = 0
 
     this.optionTargets.forEach((option) => {
       const searchText = [option.dataset.label, option.dataset.detail].filter(Boolean).join(" ")
-      const visible = this.normalize(searchText).includes(query)
+      const visible = available.has(option.dataset.value) && this.normalize(searchText).includes(query)
       option.classList.toggle("hidden", !visible)
       if (visible) visibleCount += 1
     })
@@ -81,6 +83,10 @@ export default class extends Controller {
     this.updateValidity()
     this.close()
     this.inputTarget.focus()
+  }
+
+  availableValues() {
+    return new Set(Array.from(this.selectTarget.options).filter((option) => !option.disabled).map((option) => option.value))
   }
 
   selectedOption() {

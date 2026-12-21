@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_024322) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_014316) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -452,6 +452,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_024322) do
     t.index ["liability_id"], name: "index_financial_loans_on_liability_id"
   end
 
+  create_table "financial_planned_transaction_templates", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "category_id"
+    t.bigint "financial_account_id"
+    t.bigint "counterparty_financial_account_id"
+    t.bigint "financial_liability_id"
+    t.string "description", null: false
+    t.decimal "amount", precision: 10, scale: 2, null: false
+    t.string "kind", null: false
+    t.text "notes"
+    t.boolean "commits_plan_funds", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_financial_planned_transaction_templates_on_account_id"
+    t.index ["category_id"], name: "index_financial_planned_transaction_templates_on_category_id"
+    t.index ["counterparty_financial_account_id"], name: "idx_on_counterparty_financial_account_id_3db8dd7350"
+    t.index ["financial_account_id"], name: "idx_on_financial_account_id_2b46a27ecd"
+    t.index ["financial_liability_id"], name: "idx_on_financial_liability_id_8201f5ec98"
+  end
+
   create_table "habit_check_ins", force: :cascade do |t|
     t.bigint "habit_id", null: false
     t.date "on_date", null: false
@@ -716,9 +736,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_024322) do
     t.integer "position"
     t.bigint "shopping_item_id"
     t.string "status", null: false
+    t.bigint "planned_transaction_template_id"
+    t.uuid "template_confirmation_key"
     t.datetime "updated_at", null: false
     t.index ["account_id", "execution_status"], name: "index_planned_transactions_on_execution_status"
     t.index ["account_id"], name: "index_planned_expenses_on_account_id"
+    t.index ["account_id", "template_confirmation_key"], name: "index_planned_transactions_on_template_confirmation", unique: true, where: "(template_confirmation_key IS NOT NULL)"
     t.index ["applied_on"], name: "index_planned_expenses_on_applied_on"
     t.index ["category_id"], name: "index_planned_expenses_on_category_id"
     t.index ["counterparty_financial_account_id"], name: "index_planned_expenses_on_counterparty_financial_account_id"
@@ -730,6 +753,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_024322) do
     t.index ["income_event_id"], name: "index_planned_expenses_on_income_event_id"
     t.index ["origin_income_event_id", "loan_installment_number"], name: "idx_planned_expenses_on_origin_event_installment", unique: true, where: "((loan_installment_number IS NOT NULL) AND (origin_income_event_id IS NOT NULL))"
     t.index ["origin_income_event_id"], name: "index_planned_expenses_on_origin_income_event_id"
+    t.index ["planned_transaction_template_id"], name: "index_planned_expenses_on_planned_transaction_template_id"
     t.index ["shopping_item_id"], name: "index_planned_expenses_on_shopping_item_id"
   end
 
@@ -1005,6 +1029,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_024322) do
   add_foreign_key "financial_loans", "financial_accounts", column: "liability_id"
   add_foreign_key "financial_loans", "financial_entries", column: "activation_expense_entry_id"
   add_foreign_key "financial_loans", "financial_entries", column: "disbursement_fee_entry_id"
+  add_foreign_key "financial_planned_transaction_templates", "accounts"
+  add_foreign_key "financial_planned_transaction_templates", "categories", on_delete: :nullify
+  add_foreign_key "financial_planned_transaction_templates", "financial_accounts", column: "counterparty_financial_account_id", on_delete: :nullify
+  add_foreign_key "financial_planned_transaction_templates", "financial_accounts", column: "financial_liability_id", on_delete: :nullify
+  add_foreign_key "financial_planned_transaction_templates", "financial_accounts", on_delete: :nullify
   add_foreign_key "habit_check_ins", "habits"
   add_foreign_key "habit_level_goals", "habit_skills", column: "skill_id"
   add_foreign_key "habit_level_goals", "habits"
@@ -1039,6 +1068,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_024322) do
   add_foreign_key "planned_expenses", "financial_accounts"
   add_foreign_key "planned_expenses", "financial_accounts", column: "counterparty_financial_account_id"
   add_foreign_key "planned_expenses", "financial_accounts", column: "financial_liability_id"
+  add_foreign_key "planned_expenses", "financial_planned_transaction_templates", column: "planned_transaction_template_id", on_delete: :nullify
   add_foreign_key "planned_expenses", "income_events"
   add_foreign_key "planned_expenses", "income_events", column: "origin_income_event_id"
   add_foreign_key "planned_expenses", "shopping_items"

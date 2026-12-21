@@ -120,7 +120,7 @@ class IncomeEventsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h2", "Planned transactions"
-    assert_select "summary", "Add planned transaction"
+    assert_select "#planned-transactions a#plan-templates", "Add planned transaction"
   end
 
   test "show uses a padded shell and a low-chrome income summary" do

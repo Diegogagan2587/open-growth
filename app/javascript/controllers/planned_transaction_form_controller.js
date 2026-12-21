@@ -9,24 +9,35 @@ export default class extends Controller {
 
   toggle() {
     const transfer = this.typeTarget.value === "transfer"
-    const liabilityPayment = transfer && this.destinationTarget.value.startsWith("liability:")
 
     this.destinationFieldsTarget.classList.toggle("hidden", !transfer)
-    this.commitmentFieldsTarget.classList.toggle("hidden", !liabilityPayment)
-    this.commitmentFieldsTarget.classList.toggle("flex", liabilityPayment)
+    this.commitmentFieldsTarget.classList.toggle("hidden", !transfer)
+    this.commitmentFieldsTarget.classList.toggle("flex", transfer)
     this.categoryFieldsTarget.classList.toggle("hidden", transfer)
-    this.destinationTarget.required = transfer
-    this.categoryTarget.required = !transfer
+    this.setAvailable(this.destinationTarget, transfer)
+    this.setAvailable(this.categoryTarget, !transfer)
+    this.commitmentTarget.disabled = !transfer
     this.sourceLabelTarget.textContent = transfer ? "Origin account" : "Source account"
-
-    if (transfer) this.categoryTarget.value = ""
-    else this.destinationTarget.value = ""
-    if (!liabilityPayment) this.commitmentTarget.checked = false
 
     this.sourceTarget.querySelectorAll("option[value^='liability:']").forEach((option) => {
       option.disabled = transfer
       option.hidden = transfer
     })
-    if (transfer && this.sourceTarget.value.startsWith("liability:")) this.sourceTarget.value = ""
+    if (transfer && this.sourceTarget.value.startsWith("liability:")) {
+      this.sourceTarget.value = ""
+      const input = this.sourceTarget.parentElement.querySelector('[data-searchable-select-target="input"]')
+      if (input) input.value = ""
+    }
+  }
+
+  setAvailable(select, available) {
+    select.disabled = !available
+    select.required = available
+    const input = select.parentElement.querySelector('[data-searchable-select-target="input"]')
+    if (!input) return
+
+    input.disabled = !available
+    input.required = available
+    input.setCustomValidity(available && !select.value ? "Please select an option." : "")
   }
 }

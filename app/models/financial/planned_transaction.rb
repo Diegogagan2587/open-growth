@@ -5,6 +5,10 @@ class Financial::PlannedTransaction < PlannedExpense
   SKIPPED_EXECUTION_STATUS = "skipped"
   IMPORTANCES = %w[low normal high essential].freeze
 
+  attr_accessor :require_template_route
+  attr_writer :transaction_type
+
+  belongs_to :planned_transaction_template, class_name: "Financial::PlannedTransaction::Template", optional: true
   belongs_to :income_event, optional: true
   belongs_to :plan, class_name: "Financial::Plan", foreign_key: :income_event_id, optional: true
 
@@ -18,8 +22,26 @@ class Financial::PlannedTransaction < PlannedExpense
   validates :importance, inclusion: { in: IMPORTANCES }
   validates :position, numericality: { only_integer: true, greater_than: 0 }, uniqueness: { scope: :income_event_id }, if: :income_event_id?
   validate :plan_accepts_expectation_changes
+  validate :template_route_is_usable, if: :require_template_route
 
   scope :unassigned, -> { where(income_event_id: nil) }
+
+  def transaction_type
+    @transaction_type || (kind.in?(%w[transfer liability_payment]) ? "transfer" : "expense")
+  end
+
+  def assign_template_fields(attributes)
+    self.require_template_route = true
+    self.transaction_type = attributes[:transaction_type].to_s
+    assign_attributes(attributes.slice(:description, :amount, :category_id, :notes, :due_date, :commits_plan_funds))
+    self.source_selection = attributes[:source_selection]
+    if transaction_type == "transfer"
+      self.destination_selection = attributes[:destination_selection]
+      self.category_id = nil
+    else
+      self.commits_plan_funds = false
+    end
+  end
 
   def actual_payment_date
     financial_entry&.entry_date
@@ -105,6 +127,30 @@ class Financial::PlannedTransaction < PlannedExpense
   end
 
   private
+
+  def template_route_is_usable
+    unless transaction_type.in?(%w[expense transfer])
+      errors.add(:base, "Choose a transaction type")
+      return
+    end
+
+    if transaction_type == "transfer"
+      errors.add(:base, "Choose an active asset as the origin account") unless usable_template_account?(financial_account)
+      unless usable_template_account?(counterparty_financial_account || financial_liability)
+        errors.add(:base, "Choose an active destination account")
+      end
+    elsif !usable_template_account?(financial_account || financial_liability)
+      errors.add(:base, "Choose an active source account")
+    end
+
+    if category_id && category&.account_id != account_id
+      errors.add(:category, "must belong to the current account")
+    end
+  end
+
+  def usable_template_account?(financial_account)
+    financial_account&.status == "active" && financial_account.account_id == account_id
+  end
 
   def append_to_plan
     return if income_event_id.blank? || position.present?

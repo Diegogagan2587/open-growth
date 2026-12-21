@@ -76,6 +76,6 @@ class Financial::Plan::Projection
   end
 
   def funding_sources
-    @funding_sources ||= plan.funding_sources.includes(:receipt_entry, :expected_destination_asset).to_a
+    @funding_sources ||= plan.funding_sources.to_a
   end
 end

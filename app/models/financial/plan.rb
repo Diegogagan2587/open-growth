@@ -43,6 +43,38 @@ class Financial::Plan < IncomeEvent
     update!(lifecycle_status: status_before_cancellation || "draft", status_before_cancellation: nil)
   end
 
+  def accepts_planned_transactions?
+    lifecycle_status.in?(%w[draft active])
+  end
+
+  def add_from_template!(template:, confirmation_key:, fields:)
+    transaction = planned_transactions.build(account: account, status: "pending_to_pay",
+      planned_transaction_template: template, template_confirmation_key: confirmation_key)
+    transaction.assign_template_fields(fields)
+
+    with_lock(requires_new: true) do
+      template.lock!
+      unless template.account_id == account_id
+        transaction.errors.add(:base, "Choose a template from this household")
+        raise ActiveRecord::RecordInvalid, transaction
+      end
+      unless confirmation_key.to_s.match?(/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/)
+        transaction.errors.add(:base, "Reopen the template to start a new confirmation")
+        raise ActiveRecord::RecordInvalid, transaction
+      end
+
+      previous = Financial::PlannedTransaction.for_account(account).find_by(template_confirmation_key: confirmation_key)
+      if previous && previous.planned_transaction_template_id == template.id
+        next previous
+      end
+
+      transaction.tap(&:save!)
+    end
+  rescue ActiveRecord::RecordNotUnique
+    transaction.errors.add(:base, "The plan changed while you were adding this transaction. Try again.")
+    raise ActiveRecord::RecordInvalid, transaction
+  end
+
   def reorder_planned_transactions!(ordered_ids)
     ids = Array(ordered_ids).map(&:to_i)
 

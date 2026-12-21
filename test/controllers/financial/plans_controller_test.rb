@@ -128,8 +128,9 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
 
     get finance_plan_path(plan)
 
-    assert_select "input[name='planned_transaction[commits_plan_funds]'][type='checkbox']"
     assert_select "tbody", text: /Reserved transfer.*Funds reserved/m
+    get edit_finance_plan_planned_transaction_path(plan, transaction)
+    assert_select "input[name='planned_transaction[commits_plan_funds]'][type='checkbox']"
     assert_select "form[action='#{finance_plan_planned_transaction_path(plan, transaction)}']"
   end
 
@@ -217,6 +218,9 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     Financial::PlannedTransactions::ApplyService.call(planned_transaction: transaction)
 
     get finance_plan_path(plan)
+
+    assert_select "a", text: "Edit planned route"
+    get edit_finance_plan_planned_transaction_path(plan, transaction)
 
     assert_select "form[action='#{finance_plan_planned_transaction_path(plan, transaction)}']" do
       assert_select "select[name='planned_transaction[source_selection]']"
@@ -604,6 +608,11 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
 
     get finance_plan_path(@plan)
 
+    assert_select "#planned-transactions a", text: "Add planned transaction"
+    assert_select "#planned-transactions select[name='planned_transaction[transaction_type]']", count: 0
+
+    get new_finance_plan_planned_transaction_path(@plan)
+
     assert_response :success
     assert_select "select[name='planned_transaction[transaction_type]']" do
       assert_select "option[value='expense']", text: "Expense"
@@ -622,6 +631,68 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='planned_transaction[kind]']", count: 0
     assert_select "select[name='planned_transaction[financial_account_id]']", count: 0
     assert_select "select[name='planned_transaction[financial_liability_id]']", count: 0
+  end
+
+  test "returns the editor frame and streams updated plan sections after save" do
+    headers = { "Turbo-Frame" => "plan-editor" }
+    get new_finance_plan_funding_source_path(@plan), headers: headers
+    assert_response :success
+    assert_select "turbo-frame#plan-editor h1", "Add funding source"
+
+    post finance_plan_funding_sources_path(@plan), headers: headers, params: { editor: "1", funding_source: {
+      description: "Panel funding", expected_amount: 35, expected_date: @plan.expected_date, kind: "income"
+    } }
+    assert_response :see_other
+    follow_redirect! headers: headers
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_select "turbo-stream[action=update][target=plan-workspace][method=morph]"
+    assert_select "turbo-stream[action=update][target=plan-editor]"
+    assert_includes response.body, "Panel funding"
+  end
+
+  test "from-scratch submissions return to the add action and keep transaction type on validation errors" do
+    source = Financial::Asset.create!(account: @account, name: "Scratch checking", account_type: "checking", status: "active", opening_balance: 100)
+    destination = Financial::Asset.create!(account: @account, name: "Scratch savings", account_type: "savings", status: "active", opening_balance: 0)
+    fields = { description: "Move some cash", amount: "0", transaction_type: "transfer",
+      source_selection: "asset:#{source.id}", destination_selection: "asset:#{destination.id}" }
+
+    assert_no_difference "Financial::PlannedTransaction.count" do
+      post finance_plan_planned_transactions_path(@plan), params: { editor: "1", order: "custom", planned_transaction: fields }
+      assert_response :unprocessable_entity
+      assert_select "select[name='planned_transaction[transaction_type]'] option[selected][value='transfer']"
+      assert_select "input[name='planned_transaction[description]'][value='Move some cash']"
+    end
+    assert_difference "Financial::PlannedTransaction.count" do
+      post finance_plan_planned_transactions_path(@plan), params: { editor: "1", order: "custom", planned_transaction: fields.merge(amount: "25") }
+    end
+    assert_redirected_to finance_plan_path(@plan, order: "custom", anchor: "plan-templates")
+    assert_equal "transfer", Financial::PlannedTransaction.for_account(@account).find_by!(description: "Move some cash").kind
+  end
+
+  test "focused funding and expectation forms retain edits and focus their errors" do
+    assert_no_difference "Financial::Plan::FundingSource.count" do
+      get new_finance_plan_funding_source_path(@plan)
+      assert_select "h1", text: "Add funding source"
+      assert_select "input[name='funding_source[expected_amount]'][autofocus]"
+      post finance_plan_funding_sources_path(@plan), params: { editor: "1", funding_source: {
+        description: "Keep this funding draft", expected_amount: "0", expected_date: @plan.expected_date, kind: "income"
+      } }
+      assert_response :unprocessable_entity
+      assert_select "[role=alert][autofocus]", text: /Expected amount/
+      assert_select "input[name='funding_source[description]'][value='Keep this funding draft']"
+    end
+
+    transaction = @plan.becomes(Financial::Plan).planned_transactions.create!(account: @account,
+      category: categories(:one), description: "Planned purchase", amount: 10, status: "pending_to_pay")
+    get edit_finance_plan_planned_transaction_path(transaction.plan, transaction)
+    assert_select "h1", text: "Edit expectation"
+    patch finance_plan_planned_transaction_path(transaction.plan, transaction), params: {
+      editor: "1", planned_transaction: { description: "Keep this transaction draft", amount: "0" }
+    }
+    assert_response :unprocessable_entity
+    assert_select "[role=alert][autofocus]", text: /Amount/
+    assert_select "input[name='planned_transaction[description]'][value='Keep this transaction draft']"
+    assert_not_equal "Keep this transaction draft", transaction.reload.description
   end
 
   test "move selector shows the transaction's current plan by default" do
