@@ -10,6 +10,13 @@ Maintain shared repository guidance here. Tool-specific instruction files should
 - Run `bin/rubocop` for Ruby linting, `npm run herb:lint` for changed HTML/ERB views, and `bin/brakeman` for Rails security analysis. Run applicable checks before merge.
 - Inspect relevant code, tests, fixtures, components, and dependencies before introducing a new pattern. Prefer Rails and the project’s existing solutions.
 
+## Commits and pull requests
+
+- Start on a dedicated feature branch or worktree before editing. Preserve unrelated changes and keep them out of feature commits.
+- Create meaningful commits as you finish each verifiable vertical slice. Include the migration, domain behavior, HTTP, UI, and tests together when they serve the same outcome. Group by behavior across layers. Keep unrelated behaviors in separate commits.
+- Match the repository's recent human-authored commit subjects. Use a short, imperative subject that names the behavior delivered.
+- Never open a pull request with a single commit. Before opening it, inspect `git log --reverse --oneline <base>..HEAD` and confirm it tells a reviewable story with at least two meaningful commits. Keep a genuinely indivisible change local until it can be included in a coherent multi-commit PR. Empty commits and artificial layer splits do not count.
+
 ## Accounts and financial behavior
 
 - An `Account` represents a household. Scope each account-owned query through `Current.account`, a scoped association, or `.for_account(account)`. Use `AccountScoping` to require a selected account in controllers and scope record lookups to enforce isolation. Pass the account explicitly to background jobs.

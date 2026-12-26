@@ -20,6 +20,13 @@ class Financial::Entry < ApplicationRecord
   before_validation :set_account, on: :create
 
   scope :for_account, ->(account) { where(account: account) }
+  scope :touching_instrument, ->(instrument) do
+    if instrument.asset?
+      where(financial_account_id: instrument.id).or(where(counterparty_financial_account_id: instrument.id))
+    else
+      where(financial_liability_id: instrument.id).or(where(counterparty_financial_liability_id: instrument.id))
+    end
+  end
   scope :by_date, -> { order(entry_date: :desc, entry_time: :desc, created_at: :desc) }
 
   validates :entry_type, presence: true, inclusion: { in: ENTRY_TYPES }
@@ -101,6 +108,25 @@ class Financial::Entry < ApplicationRecord
     return "liability:#{financial_liability_id}" if entry_type == "liability_payment" && financial_liability_id.present?
 
     nil
+  end
+
+  def instrument_route
+    case entry_type
+    when "inflow"
+      { destination: financial_account_id || counterparty_financial_liability_id }
+    when "outflow", "adjustment"
+      { source: financial_account_id }
+    when "transfer"
+      { source: financial_account_id, destination: counterparty_financial_account_id }
+    when "liability_charge"
+      { source: financial_liability_id }
+    when "liability_payment"
+      { source: financial_account_id, destination: financial_liability_id }
+    when "loan_disbursement"
+      { source: financial_liability_id, destination: financial_account_id || counterparty_financial_liability_id }
+    else
+      {}
+    end
   end
 
   def account_delta_for(financial_account_id)

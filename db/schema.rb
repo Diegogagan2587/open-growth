@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_014316) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -470,6 +470,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_014316) do
     t.index ["counterparty_financial_account_id"], name: "idx_on_counterparty_financial_account_id_3db8dd7350"
     t.index ["financial_account_id"], name: "idx_on_financial_account_id_2b46a27ecd"
     t.index ["financial_liability_id"], name: "idx_on_financial_liability_id_8201f5ec98"
+  end
+
+  create_table "financial_reconciliation_drafts", force: :cascade do |t|
+    t.bigint "account_id", null: false
+    t.bigint "instrument_id", null: false
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.string "currency", null: false
+    t.string "idempotency_key", null: false
+    t.string "submission_digest", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "idempotency_key"], name: "idx_reconciliation_submission", unique: true
+    t.index ["account_id"], name: "index_financial_reconciliation_drafts_on_account_id"
+    t.index ["instrument_id"], name: "index_financial_reconciliation_drafts_on_instrument_id"
+    t.check_constraint "currency::text = 'MXN'::text AND period_start <= period_end", name: "reconciliation_mxn_period"
+  end
+
+  create_table "financial_reconciliation_rows", force: :cascade do |t|
+    t.bigint "draft_id", null: false
+    t.bigint "instrument_id", null: false
+    t.string "import_identity", null: false
+    t.string "reference"
+    t.jsonb "original_bank", null: false
+    t.jsonb "original_proposal", null: false
+    t.jsonb "bank", null: false
+    t.jsonb "proposal", null: false
+    t.string "status", default: "pending", null: false
+    t.bigint "applied_entry_id"
+    t.jsonb "audit"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["draft_id"], name: "index_financial_reconciliation_rows_on_draft_id"
+    t.index ["instrument_id", "applied_entry_id"], name: "idx_reconciliation_instrument_entry", unique: true, where: "((status)::text = 'approved'::text)"
+    t.index ["instrument_id", "import_identity"], name: "idx_reconciliation_import_identity", unique: true, where: "((status)::text = 'approved'::text)"
+    t.index ["instrument_id", "reference"], name: "idx_reconciliation_bank_reference", unique: true, where: "(((status)::text = 'approved'::text) AND (reference IS NOT NULL))"
+    t.index ["instrument_id"], name: "index_financial_reconciliation_rows_on_instrument_id"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])", name: "reconciliation_row_status"
   end
 
   create_table "habit_check_ins", force: :cascade do |t|
@@ -1034,6 +1073,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_014316) do
   add_foreign_key "financial_planned_transaction_templates", "financial_accounts", column: "counterparty_financial_account_id", on_delete: :nullify
   add_foreign_key "financial_planned_transaction_templates", "financial_accounts", column: "financial_liability_id", on_delete: :nullify
   add_foreign_key "financial_planned_transaction_templates", "financial_accounts", on_delete: :nullify
+  add_foreign_key "financial_reconciliation_drafts", "accounts"
+  add_foreign_key "financial_reconciliation_drafts", "financial_accounts", column: "instrument_id"
+  add_foreign_key "financial_reconciliation_rows", "financial_accounts", column: "instrument_id"
+  add_foreign_key "financial_reconciliation_rows", "financial_reconciliation_drafts", column: "draft_id"
   add_foreign_key "habit_check_ins", "habits"
   add_foreign_key "habit_level_goals", "habit_skills", column: "skill_id"
   add_foreign_key "habit_level_goals", "habits"
