@@ -8,12 +8,14 @@ module Career
 
     belongs_to :account_membership
 
+    attr_readonly :scopes, :audience, :account_membership_id
+
     before_validation :prepare_token, on: :create
 
     validates :name, presence: true, length: { maximum: 80 }
     validates :token_digest, presence: true, uniqueness: true
     validates :token_prefix, :scopes, :audience, :expires_at, presence: true
-    validate :scopes_are_supported, if: -> { new_record? || will_save_change_to_scopes? || will_save_change_to_account_membership_id? }
+    validate :scopes_are_supported, on: :create
 
     scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
