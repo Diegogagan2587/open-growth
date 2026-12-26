@@ -18,10 +18,6 @@
       <%= render Ui::InputComponent.new(name: "financial_plan[planned_for]", value: plan.planned_for, type: "date", disabled: plan.lifecycle_status.in?(%w[closed cancelled]), required: true) %>
     </label>
     <label class="space-y-1 text-sm font-medium">
-      Budget period (optional)
-      <%= render Ui::SelectComponent.new(name: "financial_plan[budget_period_id]", options: budget_periods.map { |period| [ period.name, period.id ] }, selected: plan.budget_period_id, include_blank: "None", disabled: plan.lifecycle_status.in?(%w[closed cancelled])) %>
-    </label>
-    <label class="space-y-1 text-sm font-medium">
       Lifecycle
       <%= render Ui::SelectComponent.new(name: "financial_plan[lifecycle_status]", options: %w[draft active].map { |status| [ status.humanize, status ] }, selected: plan.lifecycle_status, disabled: plan.lifecycle_status.in?(%w[closed cancelled]), required: true) %>
     </label>

@@ -65,12 +65,6 @@
         </dd>
       </div>
       <div class="rounded-xl border border-border bg-card p-4">
-        <dt class="text-sm text-muted-foreground">Budget period</dt>
-        <dd class="mt-1 font-medium text-foreground">
-          <%= @financial_entry.budget_period ? link_to(@financial_entry.budget_period.name, @financial_entry.budget_period, class: "hover:text-accent hover:underline") : "Not assigned" %>
-        </dd>
-      </div>
-      <div class="rounded-xl border border-border bg-card p-4">
         <dt class="text-sm text-muted-foreground">Income event</dt>
         <dd class="mt-1 font-medium text-foreground">
           <%= @financial_entry.income_event ? link_to(@financial_entry.income_event.description, @financial_entry.income_event, class: "hover:text-accent hover:underline") : "Not assigned" %>

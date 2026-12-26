@@ -1,15 +1,10 @@
 class IncomeEventsController < ApplicationController
   before_action :redirect_legacy_plan_pages, only: [ :index, :show, :new, :edit ]
   before_action :set_income_event, only: [ :show, :edit, :update, :destroy, :receive, :apply_all, :loan_summary, :pay_liability ]
-  before_action :set_budget_period, only: [ :index, :new, :create ]
   before_action :load_loan_route_collections, only: [ :new, :create, :edit, :update ]
 
   def index
-    @income_events = if @budget_period
-      @budget_period.income_events.includes(:budget_period).by_date
-    else
-      IncomeEvent.for_account(Current.account).includes(:budget_period).by_date
-    end
+    @income_events = IncomeEvent.for_account(Current.account).by_date
 
     # Group by month/year for display
     @grouped_events = @income_events.group_by { |ie|
@@ -60,13 +55,12 @@ class IncomeEventsController < ApplicationController
   end
 
   def new
-    @income_event = @budget_period ? @budget_period.income_events.build : IncomeEvent.new
+    @income_event = IncomeEvent.new
   end
 
   def create
     @income_event = IncomeEvent.for_account(Current.account).new(income_event_params)
     @income_event.account = Current.account
-    @income_event.budget_period = @budget_period if @budget_period
 
     respond_to do |format|
       if @income_event.save
@@ -185,9 +179,9 @@ class IncomeEventsController < ApplicationController
 
     destination = case action_name
     when "index"
-      finance_plans_path(budget_period_id: params[:budget_period_id])
+      finance_plans_path
     when "new"
-      new_finance_plan_path(budget_period_id: params[:budget_period_id])
+      new_finance_plan_path
     when "show"
       finance_plan_path(Financial::Plan.for_account(Current.account).find(params[:id]))
     when "edit"
@@ -200,17 +194,12 @@ class IncomeEventsController < ApplicationController
     @income_event = IncomeEvent.for_account(Current.account).find(params[:id])
   end
 
-  def set_budget_period
-    @budget_period = BudgetPeriod.for_account(Current.account).find(params[:budget_period_id]) if params[:budget_period_id]
-  end
-
   def income_event_params
     params.expect(income_event: [
       :expected_date,
       :expected_amount,
       :description,
       :status,
-      :budget_period_id,
       :income_type,
       :loan_amount,
       :interest_rate,

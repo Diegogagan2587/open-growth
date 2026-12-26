@@ -5,7 +5,6 @@ class Financial::DirectExpensesController < ApplicationController
   def new
     @financial_entry = Financial::Entry.new(
       income_event: @income_event,
-      budget_period: @income_event.budget_period,
       entry_date: Date.current
     )
   end
@@ -18,7 +17,6 @@ class Financial::DirectExpensesController < ApplicationController
       entry_date: attrs[:date] || attrs[:entry_date],
       description: attrs[:description],
       category_id: attrs[:category_id],
-      budget_period_id: attrs[:budget_period_id].presence || @income_event.budget_period_id,
       source_selection: attrs[:source_selection],
       destination_selection: attrs[:destination_selection],
       income_event_id: @income_event.id
@@ -29,7 +27,6 @@ class Financial::DirectExpensesController < ApplicationController
     else
       @financial_entry = Financial::Entry.new(
         income_event: @income_event,
-        budget_period_id: attrs[:budget_period_id].presence || @income_event.budget_period_id,
         entry_date: attrs[:date] || attrs[:entry_date],
         amount: attrs[:amount],
         description: attrs[:description],
@@ -55,7 +52,6 @@ class Financial::DirectExpensesController < ApplicationController
       :amount,
       :description,
       :category_id,
-      :budget_period_id,
       :source_selection,
       :destination_selection
     ])
@@ -63,7 +59,6 @@ class Financial::DirectExpensesController < ApplicationController
 
   def load_form_collections
     @categories = Category.for_account(Current.account).order(:name)
-    @budget_periods = BudgetPeriod.for_account(Current.account).order(start_date: :desc)
     @financial_accounts = Financial::Asset.for_account(Current.account).active.order(:name)
     @financial_liabilities = Financial::Liability.for_account(Current.account).active.order(:name)
   end

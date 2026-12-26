@@ -17,14 +17,6 @@ class Financial::Liabilities::RecordChargeServiceTest < ActiveSupport::TestCase
       account: @account,
       name: "Food"
     )
-
-    @budget_period = BudgetPeriod.create!(
-      account: @account,
-      name: "April",
-      start_date: Date.current.beginning_of_month,
-      end_date: Date.current.end_of_month,
-      total_amount: 1000
-    )
   end
 
   def teardown
@@ -37,15 +29,14 @@ class Financial::Liabilities::RecordChargeServiceTest < ActiveSupport::TestCase
       amount: 50,
       description: "Coca Cola",
       entry_date: Date.current,
-      category_id: @category.id,
-      budget_period_id: @budget_period.id
+      category_id: @category.id
     )
 
     assert result.success?
     assert_equal 0, Expense.for_account(@account).count
     assert_equal 1, Financial::Entry.for_account(@account).where(entry_type: "liability_charge").count
     assert_equal @category.id, result.entry.category_id
-    assert_equal @budget_period.id, result.entry.budget_period_id
+    assert_nil result.entry.budget_period_id
     assert_equal 50.to_d, @liability.reload.current_balance
   end
 
@@ -55,8 +46,7 @@ class Financial::Liabilities::RecordChargeServiceTest < ActiveSupport::TestCase
       amount: 0,
       description: "Invalid",
       entry_date: Date.current,
-      category_id: @category.id,
-      budget_period_id: @budget_period.id
+      category_id: @category.id
     )
 
     assert_not result.success?

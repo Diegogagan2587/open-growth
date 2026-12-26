@@ -19,14 +19,6 @@
           </svg>
           Expected: <%= @income_event.expected_date.strftime("%B %d, %Y") %>
         </span>
-        <% if @income_event.budget_period %>
-          <span class="flex items-center">
-            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-            </svg>
-            <%= link_to @income_event.budget_period.name, @income_event.budget_period, class: "hover:underline" %>
-          </span>
-        <% end %>
       </div>
     </div>
     <span class="shrink-0 px-4 py-2 rounded-full text-sm font-medium bg-muted/35 border border-border <%=

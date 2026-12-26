@@ -10,7 +10,6 @@ class AppSidebarComponent < ViewComponent::Base
         planned_transactions: [ :finance_planned_transactions_path, "financial/planned_transactions" ],
         pending_expectations: [ :finance_pending_expectations_path, "finance/pending_expectations" ],
         incomes: [ :income_events_path, "income_events", "planned_expenses", "financial/direct_expenses" ],
-        budget_periods: [ :budget_periods_path, "financial/budget_periods", "financial/budget_line_items" ],
         category_budget: [ :finance_category_budgets_path, "financial/category_budgets" ]
       },
       money: {
@@ -69,7 +68,6 @@ class AppSidebarComponent < ViewComponent::Base
     planned_transactions: "M4 8h15l-3-3m4 11H5l3 3",
     pending_expectations: "M12 8v4l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
     incomes: "M12 4v15m-5-5 5 5 5-5M5 22h14",
-    budget_periods: "M4 5h16v15H4zM4 9h16M8 3v4m8-4v4",
     category_budget: "M4 19V5m0 14h16M7 15v-4m5 4V8m5 7V5",
     expenses: "M5 3l2 2 3-2 2 2 3-2 2 2 2-2v18l-2-2-3 2-2-2-3 2-2-2-2 2zM8 10h8m-8 4h8",
     financial_accounts: "M3 9l9-5 9 5H3zm2 3v5m5-5v5m4-5v5m5-5v5M3 20h18",

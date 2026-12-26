@@ -68,9 +68,6 @@
               <%= link_to financial_entry.description, finance_entry_path(financial_entry), class: "font-medium text-foreground hover:text-accent hover:underline" %>
               <div class="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 <span><%= financial_entry.category&.name || t("expenses.index.unassigned") %></span>
-                <% if financial_entry.budget_period %>
-                  <%= link_to financial_entry.budget_period.name, financial_entry.budget_period, class: "hover:text-accent hover:underline" %>
-                <% end %>
                 <% if financial_entry.income_event %>
                   <%= link_to financial_entry.income_event.description, financial_entry.income_event, class: "hover:text-accent hover:underline" %>
                 <% end %>
@@ -122,9 +119,6 @@
           <span><%= financial_entry.category&.name || t("expenses.index.unassigned") %></span>
         </div>
         <div class="mb-3 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted-foreground">
-          <% if financial_entry.budget_period %>
-            <%= link_to financial_entry.budget_period.name, financial_entry.budget_period, class: "hover:text-accent hover:underline" %>
-          <% end %>
           <% if financial_entry.income_event %>
             <%= link_to financial_entry.income_event.description, financial_entry.income_event, class: "hover:text-accent hover:underline" %>
           <% end %>

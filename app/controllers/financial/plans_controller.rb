@@ -4,12 +4,10 @@ class Financial::PlansController < ApplicationController
   before_action :load_plan_collections, only: :show
 
   def index
-    @budget_period = BudgetPeriod.for_account(Current.account).find_by(id: params[:budget_period_id])
     @month = params[:month].to_s if params[:month].to_s.match?(/\A\d{4}-(0[1-9]|1[0-2])\z/)
     @status = params[:status].to_s if params[:status].to_s.in?(Financial::Plan::LIFECYCLE_STATUSES)
     @plans = Financial::Plan.for_account(Current.account)
     @filtered_plans = @plans
-    @filtered_plans = @filtered_plans.where(budget_period: @budget_period) if @budget_period
     @filtered_plans = @filtered_plans.where(expected_date: Date.strptime(@month, "%Y-%m").all_month) if @month
     @filtered_plans = @filtered_plans.where(lifecycle_status: @status) if @status
     @filtered_plans = @filtered_plans.chronological.reverse_order
@@ -42,8 +40,7 @@ class Financial::PlansController < ApplicationController
   end
 
   def new
-    budget_period = BudgetPeriod.for_account(Current.account).find_by(id: params[:budget_period_id])
-    @plan = Financial::Plan.new(planned_for: Date.current, lifecycle_status: "draft", budget_period: budget_period)
+    @plan = Financial::Plan.new(planned_for: Date.current, lifecycle_status: "draft")
     @funding_source = Financial::Plan::FundingSource.new(expected_date: Date.current, kind: "income")
   end
 
@@ -91,7 +88,7 @@ class Financial::PlansController < ApplicationController
   end
 
   def plan_params
-    permitted = params.expect(financial_plan: [ :name, :planned_for, :budget_period_id, :lifecycle_status ])
+    permitted = params.expect(financial_plan: [ :name, :planned_for, :lifecycle_status ])
     if action_name == "update" && permitted[:lifecycle_status].present? && !permitted[:lifecycle_status].in?(%w[draft active])
       permitted.delete(:lifecycle_status)
     end
@@ -121,7 +118,6 @@ class Financial::PlansController < ApplicationController
   end
 
   def load_form_collections
-    @budget_periods = BudgetPeriod.for_account(Current.account).order(start_date: :desc)
     @assets = Financial::Asset.for_account(Current.account).active.order(:name)
     @liabilities = Financial::Liability.for_account(Current.account).active.order(:name)
   end

@@ -44,7 +44,7 @@ class IncomeEvent < ApplicationRecord
   validate :loan_routing_account_ownership, if: :loan?
   validate :regular_income_destination_presence, if: :regular_income_destination_set?
   validate :regular_income_destination_account_ownership, unless: :loan?
-  validate :budget_period_account_ownership
+  validate :budget_period_account_ownership, if: :will_save_change_to_budget_period_id?
 
   scope :pending, -> { where(status: "pending") }
   scope :received, -> { where(status: "received") }

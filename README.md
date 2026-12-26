@@ -1,20 +1,17 @@
 # Open Growth - Personal Finance and Household Progress App
 
-A comprehensive Ruby on Rails application to manage budgets, income events, expenses, shopping lists, and home inventory with PostgreSQL as the database. It allows you to create budget periods (monthly, quarterly, custom), plan expenses for each income payment, track expenses by category, manage shopping lists with budget integration, track household inventory, and view dynamic pace calculations to monitor spending.
+A Ruby on Rails application backed by PostgreSQL for financial plans, actual transactions, category budgets, shopping lists, and home inventory.
 
 ## Features
 
 Product decisions and feature behavior are documented in [docs/FEATURES.md](docs/FEATURES.md).
 
 ### Budget Management
-- **Budget Periods**: Create and manage budget periods with start/end dates and total planned amount.
-- **Budget Line Items**: Break down a budget period into categories with planned amounts.
-- **Categories**: Define categories like Food, Transport, Utilities, etc.
-- **Expenses**: Log expenses with date, amount, description, and category. Link expenses to budget periods.
-- **Dynamic Pace**: On each budget period's page, view:
-  - Amount you should have spent to date (pro rata).
-  - Actual amount spent.
-  - Remaining budget.
+- **Financial Plans**: Organize expected funding and planned transactions without changing the actual ledger.
+- **Category Budgets**: Set spending targets by category.
+- **Expenses**: Log actual movements with a date, amount, description, and category.
+
+The former Budget Periods and Budget Line Items screens are retired. Old Budget Period URLs redirect to Financial Plans. Historical rows and associations are retained for rollback, legacy financial history, and existing read clients. New plans, actual transactions, and shopping conversions no longer require or assign a budget period.
 
 ### Income & Expense Planning
 - **Income Events**: Track expected and received income payments with dates and amounts.
@@ -204,7 +201,7 @@ The project constitution is stored in `.specify/memory/constitution.md`. The Spe
 ## Usage
 
 * **Dashboard**: Homepage shows quick links to manage budgets, income events, expenses, categories, shopping list, and inventory.
-* **Budget Periods**: Create a new budget period, add line items, and view pace checks.
+* **Financial Plans**: Plan funding and future transactions, and compare your projection with actual movements.
 * **Income Events**: 
   - Create income events for expected payments (salary, freelance, etc.)
   - Mark income as received when payment arrives
@@ -213,7 +210,7 @@ The project constitution is stored in `.specify/memory/constitution.md`. The Spe
   - See effective remaining budget that accounts for previous deficits
 * **Planned Expenses**: Allocate specific amounts from each income event to different categories and expense templates.
 * **Expense Templates**: Create templates for recurring savings goals with progress tracking.
-* **Expenses**: Add, edit, and delete expenses. Link expenses to budget periods automatically when using the nested form.
+* **Expenses**: Add, edit, and delete expenses.
 * **Categories**: Define or edit expense categories.
 * **Shopping List**: 
   - Add items you need to buy (quick add with name only, or full details)
@@ -271,8 +268,7 @@ The project constitution is stored in `.specify/memory/constitution.md`. The Spe
   * `IncomeEventsController` — CRUD for income events with receive/apply actions.
   * `PlannedExpensesController` — manage planned expenses within income events.
   * `ExpenseTemplatesController` — CRUD for expense templates.
-  * `BudgetLineItemsController` — manage line items inside a budget.
-  * `ExpensesController` — CRUD for expenses (nested under budgets for new/create).
+  * `Financial::EntriesController` — manage actual ledger entries.
   * `CategoriesController` — CRUD for categories.
   * `ShoppingItemsController` — CRUD for shopping items with custom actions (mark_as_purchased, convert_to_planned_expense, convert_to_expense, link_to_planned_expense).
   * `InventoryItemsController` — CRUD for inventory items with add_to_shopping_list action.
@@ -282,14 +278,10 @@ The project constitution is stored in `.specify/memory/constitution.md`. The Spe
   * Dashboard (`app/views/dashboard/index.html.erb`)
   * Income events index with previous balance indicators (`app/views/income_events/index.html.erb`)
   * Income event detail with effective remaining budget (`app/views/income_events/show.html.erb`)
-  * Budget period overview with pace check (`app/views/budget_periods/show.html.erb`)
+  * Financial plans (`app/views/financial/plans/index.html.erb`)
   * Expenses index as table or card grid (`app/views/expenses/index.html.erb`)
   * Shopping list index with status filtering (`app/views/shopping_items/index.html.erb`)
   * Inventory checklist-style view (`app/views/inventory_items/index.html.erb`)
-
-* **Helpers**:
-
-  * `BudgetPeriodsHelper` for pace calculations (`should_have_spent`, `remaining_budget`).
 
 ## Testing
 

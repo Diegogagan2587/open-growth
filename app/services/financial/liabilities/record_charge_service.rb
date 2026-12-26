@@ -6,13 +6,12 @@ module Financial::Liabilities
       new(...).call
     end
 
-    def initialize(liability:, amount:, description:, entry_date:, category_id:, budget_period_id:, income_event_id: nil)
+    def initialize(liability:, amount:, description:, entry_date:, category_id:, income_event_id: nil)
       @liability = liability
       @amount = amount
       @description = description
       @entry_date = entry_date
       @category_id = category_id
-      @budget_period_id = budget_period_id
       @income_event_id = income_event_id
     end
 
@@ -22,14 +21,12 @@ module Financial::Liabilities
       return failure("Description is required") if description.blank?
       return failure("Entry date is required") if entry_date.blank?
       return failure("Category is required") if category.blank?
-      return failure("Budget period is required") if budget_period.blank?
 
       created_entry = Financial::Entry.create!(
         account: Current.account,
         financial_liability: liability,
         income_event: income_event,
         category: category,
-        budget_period: budget_period,
         entry_type: "liability_charge",
         entry_date: entry_date,
         amount: amount,
@@ -43,14 +40,10 @@ module Financial::Liabilities
 
     private
 
-    attr_reader :liability, :amount, :description, :entry_date, :category_id, :budget_period_id, :income_event_id
+    attr_reader :liability, :amount, :description, :entry_date, :category_id, :income_event_id
 
     def category
       @category ||= Category.for_account(Current.account).find_by(id: category_id)
-    end
-
-    def budget_period
-      @budget_period ||= BudgetPeriod.for_account(Current.account).find_by(id: budget_period_id)
     end
 
     def income_event

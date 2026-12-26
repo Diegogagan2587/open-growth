@@ -5,24 +5,18 @@
       <p class="mt-1 text-sm text-muted-foreground">Track expected income, planning status, and remaining balance with a calmer scan flow.</p>
     </div>
     <%= render Ui::ButtonComponent.new(
-      href: @budget_period ? new_budget_period_income_event_path(@budget_period) : new_income_event_path,
+      href: new_income_event_path,
       label: "New Income Event",
       variant: :default,
       css_class: "h-10"
     ) %>
   </header>
 
-  <% if @budget_period %>
-    <section class="rounded-xl border border-border bg-secondary/45 p-4">
-      <p class="text-sm font-medium text-foreground">Budget Period: <span class="font-semibold"><%= @budget_period.name %></span></p>
-    </section>
-  <% end %>
-
   <% if @income_events.any? && @available_months.any? %>
     <section class="rounded-xl border border-border bg-card p-4 shadow-sm">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <label for="month-selector" class="text-sm font-medium text-foreground">Filter by month</label>
-        <%= form_with url: @budget_period ? budget_period_income_events_path(@budget_period) : income_events_path, method: :get, local: true do |f| %>
+        <%= form_with url: income_events_path, method: :get, local: true do |f| %>
           <%= f.select :month,
               options_for_select(
                 [["All Months", ""]] + @available_months.map { |m| [m.strftime("%B %Y"), m.strftime("%Y-%m-%d")] },
@@ -69,7 +63,7 @@
       <p class="mt-1 text-sm text-muted-foreground">Create your first income event to start planning.</p>
       <div class="mt-5">
         <%= render Ui::ButtonComponent.new(
-          href: @budget_period ? new_budget_period_income_event_path(@budget_period) : new_income_event_path,
+          href: new_income_event_path,
           label: "New Income Event",
           variant: :default
         ) %>

@@ -242,7 +242,8 @@ module Financial
       assert_includes response.body, @asset_a.name
       assert_includes response.body, @asset_b.name
       assert_includes response.body, @category.name
-      assert_includes response.body, budget_period.name
+      assert_not_includes response.body, budget_period.name
+      assert_equal budget_period.id, entry.reload.budget_period_id
       assert_includes response.body, @income_event.description
       assert_includes response.body, planned_expense.description
       assert_includes response.body, "Visible transaction notes"

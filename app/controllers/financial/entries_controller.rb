@@ -9,7 +9,7 @@ module Financial
     before_action :load_categories, only: [ :index ]
 
     def index
-      @financial_entries = Financial::Entry.for_account(Current.account).includes(:category, :budget_period, :income_event).by_date
+      @financial_entries = Financial::Entry.for_account(Current.account).includes(:category, :income_event).by_date
       @financial_entries = apply_account_ref_filter(@financial_entries)
       @financial_entries = @financial_entries.where("entry_date >= ?", params[:date_from]) if params[:date_from].present?
       @financial_entries = @financial_entries.where("entry_date <= ?", params[:date_to]) if params[:date_to].present?
@@ -27,17 +27,14 @@ module Financial
     def new
       @financial_entry = Financial::Entry.new(entry_date: Date.current)
       @financial_entry.entry_type = "outflow" if params[:entry_type] == "expenses"
-      @financial_entry.budget_period_id = params[:budget_period_id] if params[:budget_period_id].present?
       if params[:income_event_id].present?
         plan = Financial::Plan.for_account(Current.account).find(params[:income_event_id])
         @financial_entry.income_event = plan
-        @financial_entry.budget_period ||= plan.budget_period
       end
     end
 
     def create
       attrs = permitted_expense_or_entry_params
-      attrs[:budget_period_id] ||= IncomeEvent.for_account(Current.account).find_by(id: attrs[:income_event_id])&.budget_period_id if attrs[:income_event_id].present?
 
       unless expense_style_params?(attrs)
         @financial_entry = Financial::Entry.for_account(Current.account).new(entry_attributes(attrs))
@@ -57,7 +54,6 @@ module Financial
         entry_date: attrs[:date] || attrs[:entry_date],
         description: attrs[:description],
         category_id: attrs[:category_id],
-        budget_period_id: attrs[:budget_period_id],
         source_selection: attrs[:source_selection],
         destination_selection: attrs[:destination_selection],
         income_event_id: attrs[:income_event_id],
@@ -146,7 +142,6 @@ module Financial
         :income_event_id,
         :planned_expense_id,
         :category_id,
-        :budget_period_id,
         :source_selection,
         :destination_selection
       ])
@@ -168,7 +163,6 @@ module Financial
         amount: attrs[:amount],
         description: attrs[:description],
         category_id: attrs[:category_id],
-        budget_period_id: attrs[:budget_period_id],
         income_event_id: attrs[:income_event_id]
       }
     end
@@ -190,8 +184,7 @@ module Financial
         :financial_liability_id,
         :income_event_id,
         :planned_expense_id,
-        :category_id,
-        :budget_period_id
+        :category_id
       )
     end
 
@@ -213,7 +206,6 @@ module Financial
         amount: params_hash[:amount],
         description: params_hash[:description],
         category_id: params_hash[:category_id],
-        budget_period_id: params_hash[:budget_period_id],
         income_event_id: params_hash[:income_event_id],
         counterparty_financial_account_id: nil,
         counterparty_financial_liability_id: nil
@@ -254,7 +246,6 @@ module Financial
       @financial_liabilities = Financial::Liability.for_account(Current.account).active.order(:name)
       @income_events = IncomeEvent.for_account(Current.account).by_date
       @categories = Category.for_account(Current.account).order(:name)
-      @budget_periods = BudgetPeriod.for_account(Current.account).order(start_date: :desc)
     end
 
     def load_categories

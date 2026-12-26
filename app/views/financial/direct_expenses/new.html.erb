@@ -38,10 +38,6 @@
         <%= form.collection_select :category_id, @categories, :id, :selection_label, { prompt: t("expenses.quick_new.select_category") }, { required: true, class: "block w-full rounded-lg border-input shadow-sm focus:border-primary focus:ring-primary" } %>
       </div>
 
-      <div>
-        <%= form.label :budget_period_id, t("expenses.quick_new.budget_period"), class: "block text-sm font-medium text-foreground mb-2" %>
-        <%= form.collection_select :budget_period_id, @budget_periods, :id, :name, { prompt: t("expenses.quick_new.select_budget_period"), selected: @financial_entry.budget_period_id }, { required: true, class: "block w-full rounded-lg border-input shadow-sm focus:border-primary focus:ring-primary" } %>
-      </div>
     </div>
 
     <div>

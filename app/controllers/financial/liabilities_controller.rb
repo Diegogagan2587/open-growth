@@ -52,7 +52,6 @@ module Financial
         description: charge_params[:description],
         entry_date: charge_params[:entry_date],
         category_id: charge_params[:category_id],
-        budget_period_id: charge_params[:budget_period_id],
         income_event_id: charge_params[:income_event_id]
       )
 
@@ -102,7 +101,6 @@ module Financial
         :description,
         :entry_date,
         :category_id,
-        :budget_period_id,
         :income_event_id
       ])
     end
@@ -118,7 +116,6 @@ module Financial
 
     def load_charge_collections
       @categories = Category.for_account(Current.account).order(:name)
-      @budget_periods = BudgetPeriod.for_account(Current.account).order(start_date: :desc)
       @income_events = IncomeEvent.for_account(Current.account).by_date
     end
 

@@ -15,6 +15,6 @@ class Financial::Plans::GlobalBalanceCorrectionsController < ApplicationControll
   end
 
   def filter_params
-    params.permit(:budget_period_id, :month, :status).to_h.symbolize_keys
+    params.permit(:month, :status).to_h.symbolize_keys
   end
 end
