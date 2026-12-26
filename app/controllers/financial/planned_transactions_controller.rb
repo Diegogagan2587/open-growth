@@ -4,8 +4,18 @@ class Financial::PlannedTransactionsController < ApplicationController
   before_action :set_editor_order, only: [ :new, :create, :edit, :update ]
 
   def index
-    @planned_transactions = @plan ? @plan.planned_transactions.by_position : Financial::PlannedTransaction.for_account(Current.account).unassigned.order(:planned_for, :created_at)
-    @plans = Financial::Plan.for_account(Current.account).where(lifecycle_status: %w[draft active]).chronological unless @plan
+    if @plan
+      @planned_transactions = @plan.planned_transactions.by_position
+      return
+    end
+
+    @unassigned_only = params[:filter] == "unassigned"
+    transactions = Financial::PlannedTransaction.for_account(Current.account).includes(:plan)
+    transactions = transactions.unassigned if @unassigned_only
+    @planned_transactions = transactions.order(:planned_for, :created_at, :id).to_a
+    skipped_unassigned = @planned_transactions.select { |transaction| transaction.skipped? && transaction.income_event_id.nil? }
+    ActiveRecord::Associations::Preloader.new(records: skipped_unassigned, associations: :financial_entry).call
+    @plans = Financial::Plan.for_account(Current.account).where(lifecycle_status: %w[draft active]).chronological
   end
 
   def new
