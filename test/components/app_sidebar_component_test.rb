@@ -6,6 +6,7 @@ class AppSidebarComponentTest < ViewComponent::TestCase
   def test_direct_and_nested_routes_mark_the_owning_destination
     [
       [ "finance", {}, "/finance" ],
+      [ "financial/direct_expenses", {}, "/finance/plans" ],
       [ "financial/planned_transactions", { plan_id: "1" }, "/finance/plans" ],
       [ "financial/planned_transactions", {}, "/finance/planned_transactions" ],
       [ "reports/ai/conversations", {}, "/reports" ],

@@ -20,7 +20,7 @@ class QuickAddExpenseTest < ApplicationSystemTestCase
         }
       JS
 
-      find("a[href='#{quick_add_financial_online_path}']").send_keys(:enter)
+      open_quick_add_expense
       assert_field "expense_date", with: "2026-12-18"
       execute_script("document.getElementById('expense_date').value = '2026-12-17'")
 
@@ -47,7 +47,7 @@ class QuickAddExpenseTest < ApplicationSystemTestCase
     click_button I18n.t("sessions.submit")
     assert_no_current_path new_session_path
     visit root_path
-    find("a[href='#{quick_add_financial_online_path}']").send_keys(:enter)
+    open_quick_add_expense
 
     within "#expense-panel" do
       fill_in "amount", with: "12.50"
@@ -76,5 +76,14 @@ class QuickAddExpenseTest < ApplicationSystemTestCase
 
     assert_no_selector "#expense-panel"
     assert_equal credit.id, account.financial_entries.find_by!(description: "Receipt purchase").financial_liability_id
+  end
+
+  private
+
+  def open_quick_add_expense
+    within "[data-controller='quick-add-menu'][data-quick-add-menu-modal-open-value='false']" do
+      find("a[href='#{quick_add_financial_online_path}']").send_keys(:enter)
+    end
+    assert_selector "#quick-add-modal-container #expense-panel"
   end
 end

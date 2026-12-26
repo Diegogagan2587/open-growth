@@ -32,7 +32,7 @@ class SidebarLayoutRenderTest < ActionDispatch::IntegrationTest
     assert_select "aside nav" do
       assert_select "button", text: I18n.t("nav.all_areas"), count: 1
       assert_select "a[href=?][aria-current=page]", finance_path, count: 1
-      [ finance_plans_path, finance_entries_path, income_events_path, reports_path, finance_category_budgets_path ].each do |path|
+      [ finance_plans_path, finance_entries_path, reports_path, finance_category_budgets_path ].each do |path|
         assert_select "[data-sidebar-menu]:not([hidden]) a[href=?]", path, count: 1
       end
     end
