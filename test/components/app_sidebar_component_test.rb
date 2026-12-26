@@ -3,9 +3,19 @@
 require "test_helper"
 
 class AppSidebarComponentTest < ViewComponent::TestCase
+  def test_finance_menu_links_to_plans_without_the_legacy_income_link
+    rendered = render_inline(AppSidebarComponent.new(current_controller: "financial/plans", route_params: {}))
+
+    [ "aside nav", "[data-slot='sidebar-mobile'] nav" ].each do |menu|
+      assert_equal 1, rendered.css("#{menu} a[href='/finance/plans']").size
+      assert_empty rendered.css("#{menu} a[href='/income_events']")
+    end
+  end
+
   def test_direct_and_nested_routes_mark_the_owning_destination
     [
       [ "finance", {}, "/finance" ],
+      [ "financial/direct_expenses", {}, "/finance/plans" ],
       [ "financial/planned_transactions", { plan_id: "1" }, "/finance/plans" ],
       [ "financial/planned_transactions", {}, "/finance/planned_transactions" ],
       [ "reports/ai/conversations", {}, "/reports" ],
