@@ -13,7 +13,7 @@ module Career::McpConfiguration
   end
 
   def self.origin
-    ENV.fetch("OPEN_BUDGET_MCP_ORIGIN", "https://dashboard.dvloper-z.com")
+    OpenGrowthMcp::Configuration.origin
   end
 
   def self.resource
