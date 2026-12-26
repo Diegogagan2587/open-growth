@@ -14,10 +14,11 @@ class Financial::McpControllerTest < ActionDispatch::IntegrationTest
       financial_liability: @card, entry_date: "2026-12-02", description: "Synthetic payment", amount: "600.25")
   end
 
-  test "Finance OAuth exposes scoped reads and reads both sides as one payment" do
+  test "Finance OAuth exposes only reads and proposals and reads both sides as one payment" do
     token = connect
     tools = rpc("tools/list", {}, token).dig("result", "tools")
-    assert_equal %w[get_financial_transaction list_financial_accounts list_financial_categories list_financial_transactions], tools.pluck("name").sort
+    assert_equal %w[create_reconciliation_draft get_financial_transaction get_reconciliation_draft list_financial_accounts
+      list_financial_categories list_financial_transactions], tools.pluck("name").sort
 
     [ @instrument, @card ].each do |instrument|
       result = tool("list_financial_transactions", { instrument_id: instrument.id, from: "2026-12-02", to: "2026-12-02" }, token)
@@ -28,6 +29,24 @@ class Financial::McpControllerTest < ActionDispatch::IntegrationTest
     end
     rpc("tools/list", {}, token, path: "/mcp/career")
     assert_response :unauthorized
+  end
+
+  test "reconciliation draft tool is account scoped and never writes a ledger entry" do
+    token = connect
+    payload = { instrument_id: @card.id, from: "2026-12-01", to: "2026-12-31", currency: "MXN", idempotency_key: "test-draft",
+      rows: [ { bank: { date: "2026-12-03", description: "Synthetic payment", direction: "credit", kind: "card_payment", amount: "600.25" },
+        proposal: { action: "link", entry_id: @entry.id, entry_version: @entry.updated_at.utc.iso8601(6) } } ] }
+    draft = nil
+    assert_no_difference "Financial::Entry.count" do
+      draft = tool("create_reconciliation_draft", payload, token).fetch("structuredContent")
+      assert_equal draft, tool("create_reconciliation_draft", payload, token).fetch("structuredContent")
+      assert_equal draft.fetch("id"), tool("get_reconciliation_draft", { id: draft.fetch("id") }, token).dig("structuredContent", "id")
+      assert tool("create_reconciliation_draft", payload.merge(currency: "USD"), token)["isError"]
+    end
+    other_token = connect(user: users(:two), account: accounts(:two))
+    assert tool("get_reconciliation_draft", { id: draft.fetch("id") }, other_token)["isError"]
+    readonly_token = connect(scope: "finance:read")
+    assert tool("create_reconciliation_draft", payload, readonly_token)["isError"]
   end
 
   private

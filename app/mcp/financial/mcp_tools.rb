@@ -2,6 +2,7 @@ class Financial::McpTools
   ID = { type: "integer", minimum: 1 }.freeze
   DATE = { type: "string", format: "date" }.freeze
   TEXT = { type: "string", minLength: 1, maxLength: 255 }.freeze
+  DECIMAL = { type: "string", pattern: '^[0-9]{1,10}(\.[0-9]{1,2})?$' }.freeze
   TYPES = { type: "string", enum: Financial::Entry::ENTRY_TYPES }.freeze
   PAGE = { limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: { type: "string", maxLength: 2048 } }.freeze
 
@@ -11,8 +12,32 @@ class Financial::McpTools
       tool(:list_financial_categories, "List household transaction categories.", PAGE),
       tool(:list_financial_transactions, "List posted transactions from either side of an account, transfer or payment.",
         PAGE.merge(instrument_id: ID, from: DATE, to: DATE, entry_type: TYPES)),
-      tool(:get_financial_transaction, "Read a posted household transaction and its version.", { id: ID }, required: [ :id ])
+      tool(:get_financial_transaction, "Read a posted household transaction and its version.", { id: ID }, required: [ :id ]),
+      tool(:create_reconciliation_draft, "Submit normalized MXN rows for individual owner review. Only a draft is written.", {
+        instrument_id: ID, from: DATE, to: DATE, currency: { type: "string", enum: %w[MXN] },
+        idempotency_key: { type: "string", pattern: "^[a-zA-Z0-9_-]{1,100}$" },
+        rows: { type: "array", minItems: 1, maxItems: 100, items: row_schema }
+      }, required: %i[instrument_id from to currency idempotency_key rows], proposal: true, write: true),
+      tool(:get_reconciliation_draft, "Read a draft and each row's decision.", { id: ID }, required: [ :id ], proposal: true)
     ]
+  end
+
+  def self.row_schema
+    changes = {
+      entry_date: DATE, description: TEXT, amount: DECIMAL, entry_type: TYPES,
+      **Financial::ReconciliationDraft::ROUTES.keys.index_with { ID.merge(type: %w[integer null]) }.symbolize_keys
+    }
+    object({
+      bank: object({
+        date: DATE, description: TEXT, amount: DECIMAL, reference: TEXT.merge(type: %w[string null]),
+        direction: { type: "string", enum: %w[debit credit] },
+        kind: { type: "string", enum: Financial::ReconciliationDraft::BANK_TYPES.keys }
+      }, %i[date description amount direction kind]),
+      proposal: object({
+        action: { type: "string", enum: %w[link create correct] }, entry_id: ID,
+        entry_version: { type: "string", format: "date-time" }, changes: object(changes, [])
+      }, [ :action ])
+    }, %i[bank proposal])
   end
 
   def self.object(properties, required)
@@ -49,6 +74,8 @@ class Financial::McpTools
     MCP::Tool::Response.new(structured_content: send(name, **args))
   rescue ActiveRecord::RecordNotFound
     error("Record not available in this household.")
+  rescue Financial::ReconciliationDraft::Conflict => e
+    error(e.message)
   rescue ArgumentError, TypeError, KeyError, ActiveRecord::RecordInvalid
     error("Invalid Finance input. Check dates, decimal amounts, references and MXN.")
   end
@@ -110,6 +137,21 @@ class Financial::McpTools
       .merge("description" => entry.description.gsub(/(?:\d[ -]?){12,}/, "[redacted]"), "date" => entry.entry_date.iso8601,
         "amount" => entry.amount.to_s("F"), "version" => entry.updated_at.utc.iso8601(6),
         "source_id" => route[:source], "destination_id" => route[:destination])
+  end
+
+  def create_reconciliation_draft(**args)
+    draft_summary(Financial::ReconciliationDraft.import!(account: account, **args))
+  end
+
+  def get_reconciliation_draft(id:)
+    draft_summary(Financial::ReconciliationDraft.for_account(account).find(id))
+  end
+
+  def draft_summary(draft)
+    path = Rails.application.routes.url_helpers.finance_reconciliation_path(draft)
+    { id: draft.id, review_url: "#{Financial::McpConfiguration.origin}#{path}", currency: draft.currency,
+      instrument_id: draft.instrument_id, from: draft.period_start.iso8601, to: draft.period_end.iso8601,
+      rows: draft.rows.map { |row| { id: row.id, action: row.proposal["action"], status: row.status, entry_id: row.applied_entry_id } } }
   end
 
   def encode_cursor(binding, position)
