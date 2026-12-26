@@ -8,6 +8,9 @@ Rails.application.routes.draw do
   get "/.well-known/oauth-protected-resource", to: "career/oauth_metadata#resource"
   resource :mcp, path: "mcp/career", controller: "career/mcp", as: :mcp_career, only: [ :show, :create, :destroy ]
 
+  get "/.well-known/oauth-protected-resource/mcp/finance", to: "career/oauth_metadata#finance_resource"
+  resource :mcp, path: "mcp/finance", controller: "financial/mcp", as: :mcp_finance, only: %i[show create destroy]
+
   resource :session
   resource :registration, only: [ :new, :create ]
   resource :settings, only: [ :edit, :update ]
