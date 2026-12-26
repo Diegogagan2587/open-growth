@@ -1,5 +1,5 @@
 <% income_events_json = (@income_events || []).map { |ie| { id: ie.id, description: ie.description, expected_amount: ie.expected_amount.to_f, expected_date: ie.expected_date.iso8601 } }.to_json.html_safe %>
-<% form_model = @expense.persisted? ? @expense : [@budget_period, @expense].compact %>
+<% form_model = @expense %>
 <% form_url = expense_path(@expense) if @expense.persisted? %>
 <%= form_with model: form_model, scope: :expense, url: form_url, local: true, class: "space-y-6", data: { controller: "expense-form", expense_form_income_events_value: income_events_json, expense_form_locale_value: I18n.locale.to_s } do |form| %>
   <% if @expense.errors.any? %>
@@ -92,12 +92,6 @@
     </h3>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- Budget Period -->
-      <div>
-        <%= form.label :budget_period_id, "Periodo presupuestario", class: "block text-sm font-medium text-foreground mb-2" %>
-        <%= form.collection_select :budget_period_id, BudgetPeriod.all, :id, :name, { selected: @budget_period&.id || (@expense.persisted? ? @expense.budget_period_id : nil) }, { class: "block w-full rounded-lg border-input shadow-sm focus:border-primary focus:ring-primary" } %>
-        <p class="mt-1 text-xs text-muted-foreground">Requerido - Puedes cambiarlo si es necesario</p>
-      </div>
 
       <!-- Category -->
       <div>
@@ -118,7 +112,7 @@
   <!-- Form Actions -->
   <div class="flex items-center justify-end gap-4 pt-6 border-t border-border">
     <%= render Ui::ButtonComponent.new(
-      href: @budget_period ? @budget_period : expenses_path,
+      href: expenses_path,
       label: "Cancelar",
       variant: "ghost"
     ) %>

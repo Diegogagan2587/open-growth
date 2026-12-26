@@ -78,7 +78,7 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", /Quick Add Direct Expense/
     assert_select "form[action='#{income_event_direct_expenses_path(@income_event)}']"
     assert_select "input[name='financial_entry[date]'][value='#{Date.current}']"
-    assert_select "select[name='financial_entry[budget_period_id]'] option[selected][value='#{@budget_period.id}']"
+    assert_select "[name='financial_entry[budget_period_id]']", count: 0
     assert_select "p", text: /Salary/
   end
 
@@ -98,7 +98,6 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
           amount: 48.75,
           date: Date.current,
           category_id: @category.id,
-          budget_period_id: @budget_period.id,
           description: "Taxi",
           source_selection: "asset:#{financial_account.id}"
         }
@@ -107,7 +106,7 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
 
     entry = Financial::Entry.order(:created_at).last
     assert_equal @income_event.id, entry.income_event_id
-    assert_equal @budget_period.id, entry.budget_period_id
+    assert_nil entry.budget_period_id
     assert_equal @account.id, entry.account_id
     assert_redirected_to income_event_path(@income_event)
   end
@@ -121,7 +120,6 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
           amount: nil,
           date: Date.current,
           category_id: nil,
-          budget_period_id: nil,
           description: "",
           source_selection: ""
         }
@@ -253,7 +251,6 @@ class ExpensesControllerTest < ActionDispatch::IntegrationTest
         amount: 275.40,
         description: "Updated payment",
         category_id: @category.id,
-        budget_period_id: @budget_period.id,
         income_event_id: second_income_event.id,
         source_selection: "asset:#{source_asset.id}",
         destination_selection: "liability:#{destination_liability.id}"

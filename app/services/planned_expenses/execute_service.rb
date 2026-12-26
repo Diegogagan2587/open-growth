@@ -48,7 +48,6 @@ module PlannedExpenses
       entry.amount = planned_expense.amount
       entry.description = planned_expense.description
       entry.category = planned_expense.category
-      entry.budget_period = planned_expense.income_event&.budget_period || planned_expense.account.budget_periods.order(start_date: :desc).first
 
       if planned_expense.transfer?
         entry.entry_type = "transfer"

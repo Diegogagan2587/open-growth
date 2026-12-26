@@ -27,7 +27,6 @@ module Expenses
         entry_date: expense.date,
         description: expense.description,
         category_id: expense.category_id,
-        budget_period_id: expense.budget_period_id,
         source_selection: expense.source_selection,
         destination_selection: expense.destination_selection,
         income_event_id: expense.income_event_id,

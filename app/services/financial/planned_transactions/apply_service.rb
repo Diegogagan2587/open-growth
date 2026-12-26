@@ -58,7 +58,6 @@ module Financial
           account: transaction.account,
           income_event: transaction.income_event,
           planned_expense: transaction,
-          budget_period: transaction.income_event&.budget_period,
           entry_type: transaction.kind,
           entry_date: Date.current,
           amount: transaction.amount,

@@ -23,14 +23,13 @@ module ApplicationHelper
       return t("reports.category_trends_title") if action == "category_trends"
     end
 
-    # Standard key: e.g. expenses.index.title, budget_periods.show.title
+    # Standard key: e.g. expenses.index.title, reports.show.title
     key = "#{path}.#{action}.title"
     return t(key) if I18n.exists?(key)
 
     # Fallback: nav section label by controller
     nav_key = case controller_path
     when "dashboard" then "dashboard"
-    when "budget_periods" then "budgets"
     when "income_events" then "incomes"
     when "expenses", "financial/entries" then "expenses"
     when "categories" then "categories"

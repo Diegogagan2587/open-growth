@@ -10,13 +10,12 @@ module Financial
         new(...).call
       end
 
-      def initialize(account:, amount:, entry_date:, description:, category_id:, budget_period_id:, source_selection:, destination_selection: nil, income_event_id: nil, planned_expense_id: nil, entry_time: nil)
+      def initialize(account:, amount:, entry_date:, description:, category_id:, source_selection:, destination_selection: nil, income_event_id: nil, planned_expense_id: nil, entry_time: nil)
         @account = account
         @amount = amount
         @entry_date = entry_date
         @description = description
         @category_id = category_id
-        @budget_period_id = budget_period_id
         @source_selection = source_selection
         @destination_selection = destination_selection
         @income_event_id = income_event_id
@@ -38,7 +37,7 @@ module Financial
 
       private
 
-      attr_reader :account, :amount, :entry_date, :entry_time, :description, :category_id, :budget_period_id, :source_selection, :destination_selection, :income_event_id, :planned_expense_id
+      attr_reader :account, :amount, :entry_date, :entry_time, :description, :category_id, :source_selection, :destination_selection, :income_event_id, :planned_expense_id
 
       def base_attributes
         {
@@ -48,7 +47,6 @@ module Financial
           entry_time: entry_time,
           description: description,
           category: Category.for_account(account).find_by(id: category_id),
-          budget_period: BudgetPeriod.for_account(account).find_by(id: budget_period_id),
           income_event: income_event,
           planned_expense: planned_expense
         }

@@ -292,10 +292,7 @@ class PlannedExpensesController < ApplicationController
     end
 
     if planned_expense.expense.present?
-      planned_expense.expense.update!(
-        income_event_id: target_income_event.id,
-        budget_period_id: target_income_event.budget_period_id
-      )
+      planned_expense.expense.update!(income_event_id: target_income_event.id)
     end
 
     return unless planned_expense.financial_entry.present?

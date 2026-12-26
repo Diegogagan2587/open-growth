@@ -920,14 +920,17 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Updated loan plan", Financial::Plan.find(legacy_loan_plan.id).name
   end
 
-  test "edit can repair a migrated cross-account budget period" do
-    other_account = Account.create!(name: "Other plan tenant")
-    foreign_period = BudgetPeriod.create!(account: other_account, name: "Foreign period", start_date: Date.new(2026, 7, 1), end_date: Date.new(2026, 7, 31))
-    @plan.update_column(:budget_period_id, foreign_period.id)
+  test "editing a plan does not clear its historical budget period" do
+    period = BudgetPeriod.create!(account: @account, name: "Archived period", start_date: Date.new(2026, 7, 1), end_date: Date.new(2026, 7, 31))
+    @plan.update!(budget_period: period)
+
+    get edit_finance_plan_path(@plan)
+    assert_response :success
+    assert_select "[name='financial_plan[budget_period_id]']", count: 0
 
     patch finance_plan_path(@plan), params: {
       financial_plan: {
-        name: "Repaired plan",
+        name: "Updated plan",
         planned_for: "2026-07-15",
         budget_period_id: "",
         lifecycle_status: "active"
@@ -935,7 +938,18 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_redirected_to finance_plan_path(@plan)
-    assert_nil Financial::Plan.find(@plan.id).budget_period
+    assert_equal period.id, @plan.reload.budget_period_id
+    assert_equal "Updated plan", @plan.description
+  end
+
+  test "old budget period pages redirect to plans without mutating data" do
+    assert_no_difference("BudgetPeriod.count") do
+      get "/budget_periods"
+      assert_redirected_to finance_plans_path
+
+      get "/budget_periods/42/income_events"
+      assert_redirected_to finance_plans_path
+    end
   end
 
   private

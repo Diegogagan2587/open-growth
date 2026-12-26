@@ -3,6 +3,13 @@
 require "test_helper"
 
 class AppSidebarComponentTest < ViewComponent::TestCase
+  def test_finance_menu_does_not_link_to_retired_budget_periods
+    rendered = render_inline(AppSidebarComponent.new(current_controller: "financial/plans", route_params: {}))
+
+    assert_empty rendered.css("a[href='/budget_periods']")
+    assert_equal 2, rendered.css("a[href='/finance/category_budgets']").size
+  end
+
   def test_direct_and_nested_routes_mark_the_owning_destination
     [
       [ "finance", {}, "/finance" ],

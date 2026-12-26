@@ -31,11 +31,6 @@
       <%= select_tag "financial_liability_charge[category_id]", options_from_collection_for_select(@categories, :id, :selection_label), include_blank: "Select category", class: "border rounded px-3 py-2 w-full", required: true %>
     </div>
 
-    <div>
-      <%= label_tag "financial_liability_charge[budget_period_id]", "Budget period", class: "block text-sm font-medium text-foreground mb-1" %>
-      <%= select_tag "financial_liability_charge[budget_period_id]", options_from_collection_for_select(@budget_periods, :id, :name), include_blank: "Select period", class: "border rounded px-3 py-2 w-full", required: true %>
-    </div>
-
     <div class="md:col-span-2">
       <%= label_tag "financial_liability_charge[income_event_id]", "Income event (optional)", class: "block text-sm font-medium text-foreground mb-1" %>
       <%= select_tag "financial_liability_charge[income_event_id]", options_from_collection_for_select(@income_events, :id, :description), include_blank: "None", class: "border rounded px-3 py-2 w-full" %>

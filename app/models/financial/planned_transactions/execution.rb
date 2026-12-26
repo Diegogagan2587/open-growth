@@ -19,7 +19,6 @@ class Financial::PlannedTransactions::Execution
           account: planned_transaction.account,
           plan: planned_transaction.plan,
           planned_transaction: planned_transaction,
-          budget_period: planned_transaction.plan&.budget_period,
           transaction_type: transaction_type_for(planned_transaction.kind),
           transaction_date: planned_transaction.planned_execution_date || planned_transaction.due_date || Date.current,
           amount: planned_transaction.planned_amount,

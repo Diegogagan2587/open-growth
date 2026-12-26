@@ -42,13 +42,12 @@ class ShoppingItem < ApplicationRecord
     planned_expense
   end
 
-  def convert_to_expense(budget_period, financial_account:)
+  def convert_to_expense(financial_account:)
     return nil unless estimated_amount.present? && estimated_amount > 0
     return nil unless financial_account&.account_id == account_id
 
     entry = Financial::Entry.create!(
       account: account,
-      budget_period: budget_period,
       category: category || Category.for_account(account).first,
       description: name,
       amount: estimated_amount,

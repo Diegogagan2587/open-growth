@@ -38,10 +38,8 @@ Rails.application.routes.draw do
     resources :level_goals, only: [ :create, :update, :destroy ], controller: "habit_level_goals"
   end
   post "dashboard/task_deferrals", to: "dashboard/task_deferrals#create", as: :dashboard_task_deferrals
-  # resources :budget_line_items
   # resources :categoryfs
   # resources :categories
-  # resources :budget_periods
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
@@ -109,12 +107,7 @@ Rails.application.routes.draw do
     resources :financial_entries, only: [ :index, :show, :new, :create, :edit, :update, :destroy ], controller: "/financial/entries"
     resources :entries, controller: "/financial/entries"
   end
-  scope module: "financial" do
-    resources :budget_periods do
-      resources :budget_line_items
-      resources :income_events, controller: "/income_events"
-    end
-  end
+  get "budget_periods(/*legacy_path)", to: redirect("/finance/plans", status: 302)
 
   resources :income_events do
     get "direct_expenses/new", to: "financial/direct_expenses#new", as: :new_direct_expense

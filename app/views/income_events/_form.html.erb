@@ -1,4 +1,4 @@
-<%= form_with model: [@budget_period, @income_event].compact, local: true, data: { controller: "income-event-form", income_event_form_loan_value: @income_event.loan? } do |form| %>
+<%= form_with model: @income_event, local: true, data: { controller: "income-event-form", income_event_form_loan_value: @income_event.loan? } do |form| %>
   <% if @income_event.errors.any? %>
     <div class="bg-danger-soft border border-danger-soft text-danger px-4 py-3 rounded mb-4">
       <h2 class="font-bold"><%= pluralize(@income_event.errors.count, "error") %> prohibited this income event from being saved:</h2>
@@ -9,11 +9,6 @@
       </ul>
     </div>
   <% end %>
-
-  <div class="mb-4">
-    <%= form.label :budget_period_id, "Budget Period (optional)", class: "block text-sm font-medium text-foreground mb-1" %>
-    <%= form.collection_select :budget_period_id, BudgetPeriod.for_account(Current.account), :id, :name, { include_blank: "None" }, { class: "border rounded px-3 py-2 w-full" } %>
-  </div>
 
   <div class="mb-4">
     <%= form.label :income_type, "Income Type", class: "block text-sm font-medium text-foreground mb-1" %>
