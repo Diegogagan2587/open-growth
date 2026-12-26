@@ -79,6 +79,12 @@ module Career
 
     def scopes_are_supported
       scope_names = scopes
+      if audience == OpenGrowthMcp::Configuration.resource && account_membership
+        error = OpenGrowthMcp::Configuration.scope_error(scope_names, membership: account_membership)
+        errors.add(:scopes, error) if error
+        return
+      end
+
       configuration = Career::McpConfiguration
 
       errors.add(:scopes, "must include career:read") unless scope_names.include?(configuration::READ)
