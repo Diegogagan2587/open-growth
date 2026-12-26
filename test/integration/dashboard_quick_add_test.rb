@@ -30,7 +30,7 @@ class DashboardIntegrationTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "main section[aria-labelledby='dashboard-money']" do
       assert_select "a[href='#{finance_plans_path}']", text: "Financial plans"
-      assert_select "a[href='#{finance_planned_transactions_path}']", text: "Unassigned transactions"
+      assert_select "a[href='#{finance_planned_transactions_path(filter: "unassigned")}']", text: "Unassigned transactions"
       assert_select "form[action='#{skip_finance_planned_transaction_path(transaction, return_to: "dashboard")}']" do |forms|
         assert_match(/projected remaining balance/, forms.first["data-turbo-confirm"])
         assert_select "button", text: "Skip"

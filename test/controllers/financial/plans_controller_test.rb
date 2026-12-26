@@ -467,6 +467,50 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_equal "applied", transaction.reload.execution_status
   end
 
+  test "planned transaction index defaults to all and can show only unassigned" do
+    plan = @plan.becomes(Financial::Plan)
+    assigned = plan.planned_transactions.create!(
+      account: @account, category: categories(:one), description: "Assigned electricity bill",
+      amount: 25, due_date: plan.planned_for, status: "pending_to_pay"
+    )
+    unassigned = Financial::PlannedTransaction.create!(
+      account: @account, category: categories(:one), description: "Unassigned internet bill",
+      amount: 30, status: "pending_to_pay"
+    )
+    foreign_account = accounts(:two)
+    Financial::PlannedTransaction.create!(
+      account: foreign_account, category: Category.create!(account: foreign_account, name: "Other bills"),
+      description: "Another household bill", amount: 40, status: "pending_to_pay"
+    )
+
+    get finance_planned_transactions_path
+
+    assert_response :success
+    assert_select "h1", text: "Planned transactions"
+    assert_select "nav a[aria-current='page']", text: "All"
+    assert_select "h2", text: assigned.description
+    assert_select "h2", text: unassigned.description
+    assert_select "h2", text: "Another household bill", count: 0
+    assert_select "a[href='#{finance_plan_path(plan)}']", text: plan.name
+    assert_select "form[action='#{move_finance_planned_transaction_path(assigned)}']", count: 0
+    assert_select "form[action='#{move_finance_planned_transaction_path(unassigned)}'] button", text: "Assign"
+
+    get finance_planned_transactions_path(filter: "unassigned")
+
+    assert_response :success
+    assert_select "nav a[aria-current='page']", text: "Unassigned"
+    assert_select "h2", text: unassigned.description
+    assert_select "h2", text: assigned.description, count: 0
+    assert_select "h2", text: "Another household bill", count: 0
+
+    get finance_plan_planned_transactions_path(plan)
+
+    assert_response :success
+    assert_select "h1", text: plan.name
+    assert_select "h2", text: assigned.description
+    assert_select "h2", text: unassigned.description, count: 0
+  end
+
   test "restores a previously skipped unassigned transaction from its list" do
     transaction = Financial::PlannedTransaction.create!(
       account: @account, category: categories(:one), description: "Unassigned bill",
