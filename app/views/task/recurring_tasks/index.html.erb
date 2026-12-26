@@ -24,7 +24,7 @@
   <% end %>
 
   <section class="mb-6">
-    <div class="overflow-x-auto scroll-smooth snap-x snap-mandatory px-[3vw] sm:snap-none sm:px-0" data-controller="kanban" data-action="scroll->kanban#rememberCenteredColumn" aria-label="Task board columns">
+    <div class="overflow-x-auto scroll-smooth snap-x snap-mandatory px-[3vw] sm:snap-none sm:px-0" data-controller="kanban" data-action="scroll->kanban#rememberCenteredColumn dragover@document->kanban#trackDragPointer" aria-label="Task board columns">
       <div class="flex w-max gap-2 pb-2">
         <% Projects::Task::STATUSES.each do |status| %>
           <% status_tasks = @tasks.select { |task| task.status == status } %>
