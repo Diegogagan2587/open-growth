@@ -6,10 +6,9 @@ class AppSidebarComponent < ViewComponent::Base
     finance: {
       nil => { overview: [ :finance_path, "finance", "finance/finance" ] },
       planning: {
-        plans: [ :finance_plans_path, "financial/plans" ],
+        plans: [ :finance_plans_path, "financial/plans", "income_events", "planned_expenses", "financial/direct_expenses" ],
         planned_transactions: [ :finance_planned_transactions_path, "financial/planned_transactions" ],
         pending_expectations: [ :finance_pending_expectations_path, "finance/pending_expectations" ],
-        incomes: [ :income_events_path, "income_events", "planned_expenses", "financial/direct_expenses" ],
         budget_periods: [ :budget_periods_path, "financial/budget_periods", "financial/budget_line_items" ],
         category_budget: [ :finance_category_budgets_path, "financial/category_budgets" ]
       },
@@ -68,7 +67,6 @@ class AppSidebarComponent < ViewComponent::Base
     plans: "M8 4h10v17H6V6m2-2v4h6V4M9 12h6m-6 4h6",
     planned_transactions: "M4 8h15l-3-3m4 11H5l3 3",
     pending_expectations: "M12 8v4l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z",
-    incomes: "M12 4v15m-5-5 5 5 5-5M5 22h14",
     budget_periods: "M4 5h16v15H4zM4 9h16M8 3v4m8-4v4",
     category_budget: "M4 19V5m0 14h16M7 15v-4m5 4V8m5 7V5",
     expenses: "M5 3l2 2 3-2 2 2 3-2 2 2 2-2v18l-2-2-3 2-2-2-3 2-2-2-2 2zM8 10h8m-8 4h8",
