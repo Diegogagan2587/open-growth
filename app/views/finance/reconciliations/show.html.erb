@@ -46,7 +46,32 @@
           <% end %>
         </p>
       <% end %>
-      <% if row.applied_entry_id %>
+      <% if row.status == "pending" %>
+        <div class="flex flex-wrap items-end gap-3">
+          <% if review[:approvable] %>
+            <%= form_with url: finance_reconciliation_row_approval_path(@draft, row), class: "grid gap-2" do %>
+              <%= hidden_field_tag :review, review_token(row, review.fetch(:version)), id: nil %>
+              <% unless @currency_confirmed %>
+                <label class="flex items-center gap-2 text-sm">
+                  <%= check_box_tag :confirm_mxn, "1", false, id: "#{dom_id(row)}_mxn", required: true %>
+                  <%= t("reconciliation.confirm_mxn") %>
+                </label>
+              <% end %>
+              <% if review[:classification] == :possible_duplicate && row.proposal["action"] != "link" %>
+                <label class="flex items-center gap-2 text-sm">
+                  <%= check_box_tag :confirm_distinct, "1", false, id: "#{dom_id(row)}_distinct", required: true %>
+                  <%= t("reconciliation.confirm_distinct") %>
+                </label>
+              <% end %>
+              <%= render Ui::ButtonComponent.new(label: t("reconciliation.approve"), type: "submit") %>
+            <% end %>
+          <% end %>
+          <%= render Ui::ButtonComponent.new(href: edit_finance_reconciliation_row_path(@draft, row),
+            label: t("reconciliation.edit"), variant: :outline) %>
+          <%= button_to t("reconciliation.reject"), finance_reconciliation_row_rejection_path(@draft, row),
+            params: { revision: row.lock_version }, class: Ui::ButtonComponent.new(variant: :ghost).classes %>
+        </div>
+      <% elsif row.applied_entry_id %>
         <%= link_to t("reconciliation.entry", id: row.applied_entry_id), finance_entry_path(row.applied_entry_id), class: "text-primary underline" %>
       <% end %>
     </article>

@@ -87,8 +87,46 @@ class Financial::ReconciliationDraft < ApplicationRecord
     review_data(row, lock: false).except(:result)
   end
 
+  def revise!(row, owner:, revision:, bank:, proposal:)
+    decide(row, owner) do |locked|
+      check_revision!(locked, revision)
+      bank = normalize_bank(bank)
+      proposal = normalize_proposal(proposal)
+      locked.update!(bank: bank, reference: bank["reference"], proposal: proposal)
+    end
+  end
+
+  def reject!(row, owner:, revision:)
+    decide(row, owner) do |locked|
+      check_revision!(locked, revision)
+      locked.update!(status: "rejected", audit: decision_audit(owner))
+    end
+  end
+
   def currency_confirmed?
     rows.where(status: "approved").exists?
+  end
+
+  def approve!(row, owner:, review:, mxn_confirmed:, distinct: false)
+    decide(row, owner, retry_version: review) do |locked|
+      raise Conflict, "Confirm MXN before approving." unless currency == "MXN" && (mxn_confirmed || currency_confirmed?)
+
+      current = review_data(locked, lock: true)
+      raise Conflict, "The row or ledger changed. Review it again." unless current.fetch(:version) == review
+      raise Conflict, current.fetch(:message) unless current.fetch(:approvable)
+      if current.fetch(:classification) == :possible_duplicate && locked.proposal.fetch("action") != "link" && !distinct
+        raise Conflict, "Confirm that this is a distinct transaction."
+      end
+
+      result = current.fetch(:result)
+      result.save! if locked.proposal.fetch("action") != "link"
+      locked.update!(status: "approved", applied_entry_id: result.id, audit: decision_audit(owner).merge(
+        "review" => review, "before" => current.fetch(:before), "after" => snapshot(result), "entry_id" => result.id,
+        "currency" => currency, "confirmed_mxn" => mxn_confirmed, "confirmed_distinct" => distinct
+      ))
+    end
+  rescue ActiveRecord::RecordNotUnique
+    raise Conflict, "This bank row or ledger entry was already reconciled for this account or card."
   end
 
   def normalize_bank(input)
@@ -232,6 +270,30 @@ class Financial::ReconciliationDraft < ApplicationRecord
 
   def entry_version(entry)
     entry.updated_at&.utc&.iso8601(6)
+  end
+
+  def decide(row, owner, retry_version: nil)
+    account.with_lock do
+      membership = account.account_memberships.lock.find(owner.id)
+      raise ActiveRecord::RecordNotFound unless membership.owner?
+
+      locked = rows.lock.find(row.id)
+      if locked.status == "approved" && retry_version && locked.audit["review"] == retry_version
+        next locked
+      end
+      raise Conflict, "This row already has a decision." unless locked.status == "pending"
+
+      yield locked
+      locked
+    end
+  end
+
+  def check_revision!(row, revision)
+    raise Conflict, "The row changed. Review it again." if row.lock_version.to_s != revision.to_s
+  end
+
+  def decision_audit(owner)
+    { "user_id" => owner.user_id, "membership_id" => owner.id, "decided_at" => Time.current.iso8601(6) }
   end
 
   def decimal(value)

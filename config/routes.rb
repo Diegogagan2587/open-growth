@@ -62,7 +62,14 @@ Rails.application.routes.draw do
 
   namespace :finance do
     root to: "finance#index"
-    resources :reconciliations, only: %i[index show]
+    resources :reconciliations, only: %i[index show] do
+      scope module: :reconciliations do
+        resources :rows, only: %i[edit update] do
+          resource :approval, only: :create
+          resource :rejection, only: :create
+        end
+      end
+    end
     resources :pending_expectations, only: :index
     resources :planned_transaction_templates, except: :show, controller: "/financial/planned_transaction_templates"
     resources :plans, controller: "/financial/plans" do
