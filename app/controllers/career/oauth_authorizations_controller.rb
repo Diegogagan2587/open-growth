@@ -54,6 +54,10 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
     fields.merge(audience: Career::McpConfiguration.resource)
   end
 
+  def open_growth_authorization?
+    pre_auth_params[:audience] == OpenGrowthMcp::Configuration.resource
+  end
+
   def consent_verifier
     Rails.application.message_verifier(CONSENT_PURPOSE)
   end
