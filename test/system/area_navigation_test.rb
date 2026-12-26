@@ -14,7 +14,8 @@ class AreaNavigationTest < ApplicationSystemTestCase
     visit report_path
 
     within "aside[data-slot='sidebar']" do
-      find("[data-trigger-variant='collapse']").click
+      # The trigger starts with aria-expanded="false" until Stimulus connects.
+      find("[data-trigger-variant='collapse'][aria-expanded='true']").click
       assert_selector "[data-trigger-variant='collapse'][aria-expanded='false']"
       find_button(I18n.t("nav.all_areas")).send_keys(:enter)
       assert_selector "a:focus[aria-current='location']"

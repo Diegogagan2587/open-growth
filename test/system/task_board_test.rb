@@ -1,0 +1,139 @@
+require "application_system_test_case"
+
+class TaskBoardTest < ApplicationSystemTestCase
+  teardown do
+    page.current_window.resize_to(*@original_window_size) if @original_window_size
+  end
+
+  test "a vertical swipe on a mobile status column scrolls to its last task" do
+    user = users(:one)
+    account = user.accounts.first
+    tasks = Array.new(12) do |index|
+      Projects::Task.create!(
+        account: account, user: user, title: "Board task #{index + 1}", status: "blocked", priority: "medium"
+      )
+    end
+
+    sign_in_on_mobile(user)
+    visit task_root_path(sort: "newest")
+
+    last_card = find("[data-task-id='#{tasks.first.id}']")
+    assert page.evaluate_script("arguments[0].getBoundingClientRect().top > innerHeight", last_card)
+
+    3.times do
+      swipe = page.driver.browser.action
+      finger = swipe.add_pointer_input(:touch, "finger")
+      swipe.move_to_location(180, 560, device: "finger")
+        .pointer_down(device: "finger")
+        .move_to_location(180, 180, device: "finger", duration: 0.5)
+        .pause(device: finger, duration: 0.2)
+        .pointer_up(device: "finger")
+        .perform
+      break if page.evaluate_script("arguments[0].getBoundingClientRect().bottom <= innerHeight", last_card)
+    end
+
+    assert_operator page.evaluate_script("window.scrollY"), :>, 0, "A vertical swipe on the board should scroll the page"
+    assert page.evaluate_script(<<~JS, last_card), "The final task should be in the viewport"
+      (() => {
+        const card = arguments[0].getBoundingClientRect()
+        return card.top >= document.querySelector("header.sticky").getBoundingClientRect().bottom &&
+          card.bottom <= innerHeight && card.left >= 0 && card.right <= innerWidth
+      })()
+    JS
+  end
+
+  test "holding a dragged task at either edge reveals the adjacent status column" do
+    user = users(:one)
+    task = Projects::Task.create!(
+      account: user.accounts.first, user: user, title: "Move between columns", status: "blocked", priority: "medium"
+    )
+
+    sign_in_on_mobile(user)
+    visit task_root_path
+
+    { right: "backlog", left: "blocked" }.each do |edge, status|
+      column = "[data-kanban-target='column'][data-status='#{status}']"
+      drag_task_to(task, column, edge: edge)
+      assert_selector "#{column} [data-task-id='#{task.id}']"
+      Selenium::WebDriver::Wait.new(timeout: 3).until { task.reload.status == status }
+    end
+  end
+
+  test "holding a dragged task at the bottom or top scrolls to tasks outside the viewport" do
+    user = users(:one)
+    tasks = Array.new(12) do |index|
+      Projects::Task.create!(
+        account: user.accounts.first, user: user, title: "Board task #{index + 1}", status: "blocked", priority: "medium"
+      )
+    end
+    task = tasks.last
+
+    sign_in_on_mobile(user)
+    visit task_root_path(sort: "newest")
+
+    drag_task_to(task, "[data-task-id='#{tasks.first.id}']", edge: :bottom)
+    assert_selector "[data-kanban-cards] [data-task-id='#{task.id}']:last-child"
+
+    drag_task_to(task, "[data-task-id='#{tasks[-2].id}']", edge: :top)
+    assert_selector "[data-kanban-cards] [data-task-id='#{task.id}']:first-child"
+  end
+
+  private
+
+  def sign_in_on_mobile(user)
+    window = page.current_window
+    @original_window_size = window.size
+    window.resize_to(390, 844)
+    visit new_session_path
+    fill_in "email_address", with: user.email_address
+    fill_in "password", with: "password"
+    click_button I18n.t("sessions.submit")
+    assert_no_current_path new_session_path
+  end
+
+  def drag_task_to(task, destination, edge:)
+    card = find("[data-task-id='#{task.id}']")
+    reached = using_wait_time(4) do
+      page.evaluate_async_script(<<~JS, card, destination, edge.to_s)
+        const [card, destination, edge, done] = arguments
+        const board = card.closest('[data-controller="kanban"]')
+        const bounds = board.getBoundingClientRect()
+        const dataTransfer = new DataTransfer()
+        const vertical = edge === "top" || edge === "bottom"
+        const centerX = bounds.left + bounds.width / 2
+        const x = vertical ? centerX : edge === "right" ? bounds.right - 2 : bounds.left + 2
+        const y = vertical ? (edge === "top" ? 5 : innerHeight - 5) : bounds.top + 85
+        const dispatch = (element, type, clientX, clientY) =>
+          element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX, clientY, dataTransfer }))
+        const deadline = performance.now() + 2500
+
+        dispatch(card, "dragstart", centerX, card.getBoundingClientRect().top)
+
+        function holdAtEdge() {
+          const target = document.elementFromPoint(x, y)
+          dispatch(target, "dragover", x, y)
+          const destinationBounds = document.querySelector(destination).getBoundingClientRect()
+          const reached = vertical
+            ? destinationBounds.top >= 90 && destinationBounds.bottom <= innerHeight - 25
+            : Boolean(target.closest(destination))
+          if (!reached && performance.now() < deadline) {
+            requestAnimationFrame(holdAtEdge)
+            return
+          }
+          if (reached) {
+            const dropY = vertical
+              ? destinationBounds.top + destinationBounds.height * (edge === "top" ? 0.25 : 0.75)
+              : y
+            const dropTarget = document.elementFromPoint(x, dropY)
+            dispatch(dropTarget, "dragover", x, dropY)
+            dispatch(dropTarget, "drop", x, dropY)
+          }
+          dispatch(card, "dragend", x, y)
+          done(reached)
+        }
+        holdAtEdge()
+      JS
+    end
+    assert reached, "Dragging at the #{edge} edge should reveal #{destination}"
+  end
+end

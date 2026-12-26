@@ -16,15 +16,19 @@ export default class extends Controller {
   disconnect() {
     this.mobileQuery.removeEventListener("change", this.handleMobileChange)
     clearTimeout(this.focusTimer)
+    if (this.draggedCard) this.dragEnd()
   }
 
   dragStart(event) {
     this.draggedCard = event.currentTarget
+    clearTimeout(this.focusTimer)
     this.previousScrollBehavior = this.element.style.scrollBehavior
+    this.previousScrollSnapType = this.element.style.scrollSnapType
     this.element.style.scrollBehavior = "auto"
+    this.element.style.scrollSnapType = "none"
     this.originalContainer = this.draggedCard.parentElement
     this.originalNextSibling = this.draggedCard.nextSibling
-    this.pointerX = event.clientX
+    this.trackDragPointer(event)
     event.dataTransfer.effectAllowed = "move"
     event.dataTransfer.setData("text/plain", this.draggedCard.dataset.taskId)
     const rect = this.draggedCard.getBoundingClientRect()
@@ -38,18 +42,30 @@ export default class extends Controller {
   }
 
   dragEnd() {
+    if (!this.draggedCard) return
+
     cancelAnimationFrame(this.scrollFrame)
     this.scrollFrame = null
     this.element.style.scrollBehavior = this.previousScrollBehavior
+    this.element.style.scrollSnapType = this.previousScrollSnapType
     this.placeholder?.remove()
     this.placeholder = null
     this.draggedCard = null
+
+    if (this.mobileQuery.matches && this.droppedColumn) this.centerColumn(this.droppedColumn)
+    this.droppedColumn = null
+  }
+
+  trackDragPointer(event) {
+    if (!this.draggedCard) return
+
+    this.pointerX = event.clientX
+    this.pointerY = event.clientY
   }
 
   dragOver(event) {
     event.preventDefault()
     event.dataTransfer.dropEffect = "move"
-    this.pointerX = event.clientX
     if (!this.draggedCard) return
 
     const container = event.currentTarget.querySelector("[data-kanban-cards]")
@@ -73,7 +89,7 @@ export default class extends Controller {
   }
 
   rememberCenteredColumn() {
-    if (!this.mobileQuery.matches) return
+    if (!this.mobileQuery.matches || this.draggedCard) return
     clearTimeout(this.focusTimer)
     this.focusTimer = setTimeout(() => {
       const center = this.element.getBoundingClientRect().left + this.element.clientWidth / 2
@@ -100,20 +116,32 @@ export default class extends Controller {
   autoScroll = (time) => {
     if (!this.draggedCard) return
     const bounds = this.element.getBoundingClientRect()
-    const edgeSize = Math.min(240, this.element.clientWidth * 0.2)
-    const leftDistance = this.pointerX - bounds.left
-    const rightDistance = bounds.right - this.pointerX
-    const direction = leftDistance < edgeSize ? -1 : rightDistance < edgeSize ? 1 : 0
+    const elapsed = this.lastScrollTime ? time - this.lastScrollTime : 16
+    const mobile = this.mobileQuery.matches
 
-    if (direction) {
-      const distance = direction < 0 ? leftDistance : rightDistance
-      const speed = 220 + 880 * (1 - Math.max(0, distance) / edgeSize)
-      const elapsed = this.lastScrollTime ? time - this.lastScrollTime : 16
-      this.element.scrollLeft += direction * speed * elapsed / 1000
+    if (this.pointerY >= bounds.top && this.pointerY <= bounds.bottom) {
+      const edgeSize = mobile ? 32 : Math.min(240, this.element.clientWidth * 0.2)
+      const speed = this.edgeScrollSpeed(this.pointerX, bounds.left, bounds.right, edgeSize)
+      if (speed) this.element.scrollLeft += speed * elapsed / 1000
+    }
+
+    if (mobile) {
+      const speed = this.edgeScrollSpeed(this.pointerY, 0, window.innerHeight, 72)
+      if (speed) window.scrollBy({ top: speed * elapsed / 1000, behavior: "instant" })
     }
 
     this.lastScrollTime = time
     this.scrollFrame = requestAnimationFrame(this.autoScroll)
+  }
+
+  edgeScrollSpeed(position, start, end, edgeSize) {
+    const startDistance = position - start
+    const endDistance = end - position
+    const distance = Math.min(startDistance, endDistance)
+    if (distance >= edgeSize) return 0
+
+    const direction = startDistance < endDistance ? -1 : 1
+    return direction * (220 + 880 * (1 - Math.max(0, distance) / edgeSize))
   }
 
   drop(event) {
@@ -135,7 +163,10 @@ export default class extends Controller {
     this.placeholder = null
 
     this.updateCounts()
-    if (previousStatus !== status) this.persistStatus(this.draggedCard, status, originalContainer, originalNextSibling)
+    if (previousStatus !== status) {
+      this.droppedColumn = column
+      this.persistStatus(this.draggedCard, status, originalContainer, originalNextSibling)
+    }
   }
 
   updateCounts() {
