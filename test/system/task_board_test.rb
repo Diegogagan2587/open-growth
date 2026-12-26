@@ -1,6 +1,10 @@
 require "application_system_test_case"
 
 class TaskBoardTest < ApplicationSystemTestCase
+  teardown do
+    page.current_window.resize_to(*@original_window_size) if @original_window_size
+  end
+
   test "a vertical swipe on a mobile status column scrolls to its last task" do
     user = users(:one)
     account = user.accounts.first
@@ -77,7 +81,9 @@ class TaskBoardTest < ApplicationSystemTestCase
   private
 
   def sign_in_on_mobile(user)
-    page.current_window.resize_to(390, 844)
+    window = page.current_window
+    @original_window_size = window.size
+    window.resize_to(390, 844)
     visit new_session_path
     fill_in "email_address", with: user.email_address
     fill_in "password", with: "password"
