@@ -19,6 +19,7 @@ module Projects
     has_many :project_meetings, through: :project
 
     before_validation :clear_previous_board_column, if: :will_save_change_to_project_id?
+    before_validation :clear_task_board_position, if: :will_save_change_to_status?
     before_create :set_account_and_task_number
 
     normalizes :contexts, with: ->(values) { values.compact.map { |value| value.squish.downcase }.reject(&:blank?).uniq }
@@ -74,6 +75,7 @@ module Projects
         due_date: :asc
       )
     }
+    scope :by_task_board_position, -> { order(task_board_position: :asc) }
     scope :by_roi, -> { order(Arel.sql("expected_benefit::numeric / NULLIF(estimated_effort, 0) DESC NULLS LAST")) }
     scope :newest_first, -> { order(created_at: :desc) }
 
@@ -113,6 +115,10 @@ module Projects
     end
 
     private
+
+    def clear_task_board_position
+      self.task_board_position = nil
+    end
 
     def clear_previous_board_column
       self.board_column_id = nil unless will_save_change_to_board_column_id?

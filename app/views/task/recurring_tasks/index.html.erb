@@ -19,14 +19,14 @@
       </div>
       <%= render "task/tasks/context_filter", context_names: @context_names, selected_context: @selected_context %>
       <div>
-        <label class="mb-1 block text-xs font-medium text-muted-foreground">Sort cards by</label>
-        <%= render Ui::SelectComponent.new(name: "sort", options: [["Urgency", "urgency"], ["Priority", "priority"], ["Due date", "due_date"], ["Newest", "newest"], [t("tasks.roi.score"), "roi"]], selected: @current_sort.to_s, data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
+        <label for="task-card-sort" class="mb-1 block text-xs font-medium text-muted-foreground">Sort cards by</label>
+        <%= render Ui::SelectComponent.new(name: "sort", id: "task-card-sort", options: [["Urgency", "urgency"], ["Priority", "priority"], ["Due date", "due_date"], ["Newest", "newest"], [t("tasks.roi.score"), "roi"], [t("tasks.board_order.label"), "my_order"]], selected: @current_sort.to_s, data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
       </div>
     </div>
   <% end %>
 
   <section class="mb-6">
-    <%= render Projects::TaskBoardComponent.new(tasks: @tasks) %>
+    <%= render Projects::TaskBoardComponent.new(tasks: @tasks, manual_order_url: (task_board_order_path if @current_sort == :my_order)) %>
   </section>
 
   <section>

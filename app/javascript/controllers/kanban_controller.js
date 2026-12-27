@@ -1,8 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["column", "card", "count"]
-  static values = { customColumns: Boolean }
+  static targets = ["column", "card", "count", "saveError"]
+  static values = { customColumns: Boolean, manualOrderUrl: String }
 
   connect() {
     this.draggedCard = null
@@ -21,6 +21,10 @@ export default class extends Controller {
   }
 
   dragStart(event) {
+    if (this.savingOrder) {
+      event.preventDefault()
+      return
+    }
     this.draggedCard = event.currentTarget
     clearTimeout(this.focusTimer)
     this.previousScrollBehavior = this.element.style.scrollBehavior
@@ -28,7 +32,7 @@ export default class extends Controller {
     this.element.style.scrollBehavior = "auto"
     this.element.style.scrollSnapType = "none"
     this.originalContainer = this.draggedCard.parentElement
-    this.originalNextSibling = this.draggedCard.nextSibling
+    this.originalNextSibling = this.draggedCard.nextElementSibling
     this.trackDragPointer(event)
     event.dataTransfer.effectAllowed = "move"
     event.dataTransfer.setData("text/plain", this.draggedCard.dataset.taskId)
@@ -156,6 +160,8 @@ export default class extends Controller {
     if (!cardsContainer) return
 
     const previousKey = previousContainer.closest("[data-kanban-target='column']")?.dataset.columnKey
+    if (!this.manualOrderUrlValue && previousKey === columnKey) return
+
     const originalContainer = this.originalContainer
     const originalNextSibling = this.originalNextSibling
     if (this.placeholder?.parentElement === cardsContainer) cardsContainer.insertBefore(this.draggedCard, this.placeholder)
@@ -164,8 +170,12 @@ export default class extends Controller {
     this.placeholder = null
 
     this.updateCounts()
-    if (previousKey !== columnKey) {
-      this.droppedColumn = column
+    if (previousKey !== columnKey) this.droppedColumn = column
+    if (this.manualOrderUrlValue) {
+      if (cardsContainer !== originalContainer || this.draggedCard.nextElementSibling !== originalNextSibling) {
+        this.persistPlacement(this.draggedCard, columnKey, originalContainer, originalNextSibling)
+      }
+    } else {
       this.persistMove(this.draggedCard, columnKey, originalContainer, originalNextSibling)
     }
   }
@@ -188,6 +198,23 @@ export default class extends Controller {
       ? { board_column_id: columnKey === "unassigned" ? null : columnKey }
       : { status: columnKey }
 
+    await this.saveMove(url, { task }, card, previousContainer, nextSibling)
+  }
+
+  async persistPlacement(card, columnKey, previousContainer, nextSibling) {
+    this.savingOrder = true
+    this.saveErrorTarget.classList.add("hidden")
+    try {
+      const payload = { task_id: card.dataset.taskId, column_key: columnKey, before_id: card.nextElementSibling?.dataset.taskId }
+      if (!await this.saveMove(this.manualOrderUrlValue, payload, card, previousContainer, nextSibling)) {
+        this.saveErrorTarget.classList.remove("hidden")
+      }
+    } finally {
+      this.savingOrder = false
+    }
+  }
+
+  async saveMove(url, payload, card, previousContainer, nextSibling) {
     try {
       const response = await fetch(url, {
         method: "PATCH",
@@ -196,12 +223,14 @@ export default class extends Controller {
           "Accept": "application/json",
           "X-CSRF-Token": this.csrfToken()
         },
-        body: JSON.stringify({ task })
+        body: JSON.stringify(payload)
       })
       if (!response.ok) throw new Error("Task move failed")
+      return true
     } catch {
-      previousContainer.insertBefore(card, nextSibling)
+      previousContainer.insertBefore(card, nextSibling?.parentElement === previousContainer ? nextSibling : null)
       this.updateCounts()
+      return false
     }
   }
 

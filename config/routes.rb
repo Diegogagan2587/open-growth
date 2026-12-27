@@ -203,6 +203,7 @@ Rails.application.routes.draw do
   get "/task/recurring_tasks", to: redirect("/task")
 
   namespace :task do
+    resource :board_order, only: :update
     root to: "recurring_tasks#index"
     get "close_panel", to: "tasks#close_panel"
     resources :areas, controller: "areas", path: "areas"

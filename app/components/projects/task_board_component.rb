@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 class Projects::TaskBoardComponent < ViewComponent::Base
-  def initialize(tasks:, board_columns: [], show_project_label: true)
+  def initialize(tasks:, board_columns: [], show_project_label: true, manual_order_url: nil)
     @board_columns = board_columns
+    @manual_order_url = manual_order_url
     @show_project_label = show_project_label
     @tasks_by_column = if custom_columns?
       tasks.group_by { |task| task.board_column_id&.to_s || "unassigned" }

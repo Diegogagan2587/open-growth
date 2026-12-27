@@ -1,0 +1,5 @@
+es:
+  tasks:
+    board_order:
+      label: "Mi orden"
+      save_error: "No se pudo guardar el orden. Actualiza el tablero e inténtalo de nuevo."

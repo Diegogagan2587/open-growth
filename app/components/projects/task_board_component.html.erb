@@ -1,4 +1,7 @@
-<div class="overflow-x-auto scroll-smooth snap-x snap-mandatory px-[3vw] sm:snap-none sm:px-0" data-controller="kanban" data-kanban-custom-columns-value="<%= custom_columns? %>" data-action="scroll->kanban#rememberCenteredColumn dragover@document->kanban#trackDragPointer" aria-label="Task board columns">
+<div class="overflow-x-auto scroll-smooth snap-x snap-mandatory px-[3vw] sm:snap-none sm:px-0" data-controller="kanban" data-kanban-manual-order-url-value="<%= @manual_order_url %>" data-kanban-custom-columns-value="<%= custom_columns? %>" data-action="scroll->kanban#rememberCenteredColumn dragover@document->kanban#trackDragPointer" aria-label="Task board columns">
+  <% if @manual_order_url %>
+    <p role="alert" class="hidden py-2 text-sm text-destructive" data-kanban-target="saveError"><%= t("tasks.board_order.save_error") %></p>
+  <% end %>
   <div class="flex w-max gap-2 pb-2">
     <% column_labels.each do |column_key, label| %>
       <% column_tasks = @tasks_by_column.fetch(column_key, []) %>
