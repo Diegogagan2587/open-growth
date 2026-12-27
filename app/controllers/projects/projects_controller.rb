@@ -10,6 +10,9 @@ module Projects
 
     def show
       tasks = @project.tasks.for_account(Current.account)
+      @context_names = tasks.context_names
+      @selected_context = params[:context].to_s.presence
+      tasks = tasks.by_context(@selected_context)
       tasks = tasks.by_roi if params[:sort] == "roi"
       @tasks = tasks.newest_first
       @board_columns = @project.board_columns.to_a

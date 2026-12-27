@@ -28,10 +28,10 @@ class AppSidebarComponent < ViewComponent::Base
     tasks_and_projects: {
       nil => {
         tasks: [ :task_root_path, "task/recurring_tasks", "task/tasks", "task/task_comments" ],
-        task_areas: [ :task_areas_path, "task/areas" ],
         projects: [ :projects_path, "projects/projects", "projects/tasks", "projects/docs", "projects/board_columns" ],
         documents: [ :docs_path, "projects/standalone_docs", "projects/doc_links" ],
-        saved_links: [ :links_path, "projects/links" ]
+        saved_links: [ :links_path, "projects/links" ],
+        task_areas: [ :task_areas_path, "task/areas" ]
       }
     },
     household: {

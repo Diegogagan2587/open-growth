@@ -46,6 +46,7 @@ module Projects
         where(project_id: project_id)
       end
     end
+    scope :by_context, ->(name) { name.present? ? where("? = ANY(tasks.contexts)", name) : all }
     scope :unassigned, -> { where(project_id: nil) }
 
     # Sort scopes

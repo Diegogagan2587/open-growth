@@ -27,7 +27,7 @@ module Task
           format.html { redirect_to task_root_path(task_filter_params), notice: t("tasks.flash.updated") }
           format.json { render json: { id: @task.id, status: @task.status }, status: :ok }
           format.turbo_stream do
-            if @task.saved_change_to_expected_benefit? || @task.saved_change_to_estimated_effort?
+            if @task.saved_change_to_expected_benefit? || @task.saved_change_to_estimated_effort? || @task.saved_change_to_contexts?
               render turbo_stream: turbo_stream.refresh(request_id: nil, scroll: :preserve)
             elsif tabs_differ?(old_status, @task.status)
               # Task moved between Pending and Completed tabs
@@ -92,7 +92,7 @@ module Task
     end
 
     def task_filter_params
-      filters = params.permit(:project_id, :status, :priority).to_h.symbolize_keys.compact_blank
+      filters = params.permit(:project_id, :status, :priority, :context, :sort).to_h.symbolize_keys.compact_blank
       filters[:return_to] = "dashboard" if return_to_dashboard?
       filters
     end

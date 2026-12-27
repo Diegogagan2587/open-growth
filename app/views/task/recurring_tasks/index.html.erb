@@ -3,7 +3,8 @@
 
 <div class="w-full max-w-none px-3 py-2">
   <%= form_with url: task_root_path, method: :get, local: true, class: "mb-2 rounded-xl border border-border bg-card px-3 py-2", data: { controller: "autosubmit" } do %>
-    <div class="grid grid-cols-1 items-end gap-2 sm:grid-cols-2 xl:grid-cols-[auto_repeat(3,minmax(0,1fr))]">
+    <%= hidden_field_tag :task_area_id, params[:task_area_id] if params[:task_area_id].present? %>
+    <div class="flex flex-wrap items-end gap-2 [&>div]:min-w-32 [&>div]:flex-1">
       <div class="flex items-center gap-2 pb-1">
         <h1 class="text-xl font-bold text-foreground"><%= t("nav.tasks") %></h1>
         <span class="text-xs text-muted-foreground"><%= @tasks.size %></span>
@@ -16,6 +17,7 @@
         <label class="mb-1 block text-xs font-medium text-muted-foreground">Priority</label>
         <%= render Ui::SelectComponent.new(name: "priority", options: [["All priorities", ""]] + @task_priority_options.map { |priority| [priority.humanize, priority] }, selected: params[:priority], data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
       </div>
+      <%= render "task/tasks/context_filter", context_names: @context_names, selected_context: @selected_context %>
       <div>
         <label class="mb-1 block text-xs font-medium text-muted-foreground">Sort cards by</label>
         <%= render Ui::SelectComponent.new(name: "sort", options: [["Urgency", "urgency"], ["Priority", "priority"], ["Due date", "due_date"], ["Newest", "newest"], [t("tasks.roi.score"), "roi"]], selected: @current_sort.to_s, data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>

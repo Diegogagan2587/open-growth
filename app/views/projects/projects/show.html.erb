@@ -117,13 +117,16 @@
       </div>
     </div>
 
-    <% if @tasks.any? || @board_columns.any? %>
+    <% if @tasks.any? || @board_columns.any? || @selected_context.present? %>
       <div class="py-4 sm:px-4">
-        <%= form_with url: project_path(@project), method: :get, local: true, class: "mb-3 px-3 sm:max-w-64 sm:px-0" do %>
-          <label for="project-task-sort" class="mb-1 block text-xs font-medium text-muted-foreground"><%= t("tasks.roi.sort_cards") %></label>
-          <%= render Ui::SelectComponent.new(name: "sort", id: "project-task-sort",
-            options: [[t("tasks.roi.newest"), "newest"], [t("tasks.roi.score"), "roi"]], selected: params[:sort] || "newest",
-            data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
+        <%= form_with url: project_path(@project), method: :get, local: true, class: "mb-3 grid gap-2 px-3 sm:max-w-lg sm:grid-cols-2 sm:px-0" do %>
+          <div>
+            <label for="project-task-sort" class="mb-1 block text-xs font-medium text-muted-foreground"><%= t("tasks.roi.sort_cards") %></label>
+            <%= render Ui::SelectComponent.new(name: "sort", id: "project-task-sort",
+              options: [[t("tasks.roi.newest"), "newest"], [t("tasks.roi.score"), "roi"]], selected: params[:sort] || "newest",
+              data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
+          </div>
+          <%= render "task/tasks/context_filter", context_names: @context_names, selected_context: @selected_context %>
         <% end %>
 
         <%= render Projects::TaskBoardComponent.new(tasks: @tasks, board_columns: @board_columns, show_project_label: false) %>

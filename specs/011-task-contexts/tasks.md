@@ -1,2 +1,2 @@
 - [x] Save and display contexts on ordinary tasks, with account-local suggestions.
-- [ ] Filter both Kanbans by context and move the legacy Task Areas link.
+- [x] Filter both Kanbans by context and move the legacy Task Areas link.

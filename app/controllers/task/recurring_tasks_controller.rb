@@ -13,7 +13,10 @@ module Task
       @task_priority_options = Projects::Task::PRIORITIES
 
       # Get all standalone tasks and filter by project/priority
-      all_tasks = Projects::Task.for_account(Current.account).includes(:project)
+      account_tasks = Projects::Task.for_account(Current.account)
+      @context_names = account_tasks.context_names
+      @selected_context = params[:context].to_s.presence
+      all_tasks = account_tasks.by_context(@selected_context).includes(:project)
       all_tasks = all_tasks.by_project(params[:project_id])
       all_tasks = all_tasks.by_priority(params[:priority])
 

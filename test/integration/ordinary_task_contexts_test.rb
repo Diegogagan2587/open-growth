@@ -29,4 +29,18 @@ class OrdinaryTaskContextsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_empty task.reload.contexts
   end
+
+  test "both boards filter by any context without changing the task's lane" do
+    shared = { account: @account, user: @user, status: "backlog", priority: "medium" }
+    drill = @project.tasks.create!(**shared, title: "Bring the drill", contexts_text: "home, zona-casa-hermano", expected_benefit: 5, estimated_effort: 3)
+    gas = @project.tasks.create!(**shared, title: "Get gas", contexts_text: "zona-casa-hermano", expected_benefit: 8, estimated_effort: 2)
+    unrelated = @project.tasks.create!(**shared, title: "Print a return label", contexts_text: "printer")
+
+    [ project_path(@project), task_root_path(project_id: @project.id) ].each do |path|
+      get path, params: { context: "zona-casa-hermano", sort: "roi" }
+      assert_equal [ gas.id, drill.id ], css_select("[data-column-key='backlog'] [data-task-id]").map { |card| card["data-task-id"].to_i }
+      assert_select "[data-task-id=?]", unrelated.id.to_s, count: 0
+      assert_select "select[name='context'] option[selected]", text: "zona-casa-hermano"
+    end
+  end
 end
