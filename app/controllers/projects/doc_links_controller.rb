@@ -7,17 +7,17 @@ module Projects
       @link = Projects::Link.for_account(Current.account).find(params[:link_id])
 
       if @doc.links << @link
-        redirect_to doc_path, notice: t("projects.flash.link_added")
+        redirect_to return_document_path, status: :see_other, notice: t("projects.flash.link_added")
       else
-        redirect_to doc_path, alert: t("projects.flash.link_add_failed")
+        redirect_to return_document_path, status: :see_other, alert: t("projects.flash.link_add_failed")
       end
     rescue ActiveRecord::RecordInvalid
-      redirect_to doc_path, alert: t("projects.flash.link_already_added")
+      redirect_to return_document_path, status: :see_other, alert: t("projects.flash.link_already_added")
     end
 
     def destroy
       @doc.links.delete(@link)
-      redirect_to doc_path, notice: t("projects.flash.link_removed")
+      redirect_to return_document_path, status: :see_other, notice: t("projects.flash.link_removed")
     end
 
     private
@@ -30,16 +30,9 @@ module Projects
       @link = @doc.links.find(params[:id])
     end
 
-    def doc_path
-      # If doc is associated with a project from params, redirect there
-      # Otherwise, redirect to standalone doc view
-      if params[:project_id]
-        project_doc_path(params[:project_id], @doc)
-      elsif @doc.projects.any?
-        project_doc_path(@doc.projects.first, @doc)
-      else
-        doc_path(@doc)
-      end
+    def return_document_path
+      project = @doc.projects.for_account(Current.account).find_by(id: params[:project_id]) if params[:project_id].present?
+      project ? project_doc_path(project, @doc) : doc_path(@doc)
     end
   end
 end
