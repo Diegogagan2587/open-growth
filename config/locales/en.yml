@@ -1014,6 +1014,15 @@ en:
 
   projects:
     owner_only: "Only the project owner can edit or delete this project."
+    board_columns:
+      title: "Customize columns"
+      description: "Projects without custom columns use the default task board. Lower order numbers come first."
+      name: "Column name"
+      position: "Order"
+      add: "Add column"
+      remove: "Remove column"
+      saved: "Column saved."
+      removed: "Column removed."
     flash:
       created: "Project was successfully created."
       updated: "Project was successfully updated."

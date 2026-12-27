@@ -1016,6 +1016,15 @@ es:
 
   projects:
     owner_only: "Solo el propietario del proyecto puede editarlo o eliminarlo."
+    board_columns:
+      title: "Personalizar columnas"
+      description: "Los proyectos sin columnas personalizadas usan el tablero predeterminado. Los números de orden menores aparecen primero."
+      name: "Nombre de la columna"
+      position: "Orden"
+      add: "Agregar columna"
+      remove: "Quitar columna"
+      saved: "Columna guardada."
+      removed: "Columna eliminada."
     flash:
       created: "Proyecto creado exitosamente."
       updated: "Proyecto actualizado exitosamente."

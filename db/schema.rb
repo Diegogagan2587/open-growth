@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_051228) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -796,6 +796,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
     t.index ["shopping_item_id"], name: "index_planned_expenses_on_shopping_item_id"
   end
 
+  create_table "project_board_columns", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "account_id", null: false
+    t.string "name", limit: 60, null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_project_board_columns_on_account_id"
+    t.index ["project_id", "name"], name: "index_project_board_columns_on_project_id_and_name", unique: true
+    t.index ["project_id"], name: "index_project_board_columns_on_project_id"
+  end
+
   create_table "project_docs", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "doc_id", null: false
@@ -1115,6 +1127,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
   add_foreign_key "planned_expenses", "income_events"
   add_foreign_key "planned_expenses", "income_events", column: "origin_income_event_id"
   add_foreign_key "planned_expenses", "shopping_items"
+  add_foreign_key "project_board_columns", "accounts"
+  add_foreign_key "project_board_columns", "projects"
   add_foreign_key "project_docs", "docs"
   add_foreign_key "project_docs", "projects"
   add_foreign_key "project_links", "links"

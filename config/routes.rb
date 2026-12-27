@@ -234,6 +234,7 @@ Rails.application.routes.draw do
 
   scope module: :projects do
     resources :projects do
+      resources :board_columns, only: [ :index, :create, :update, :destroy ]
       resources :tasks
       resources :docs
       resources :links
