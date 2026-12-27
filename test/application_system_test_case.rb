@@ -18,7 +18,10 @@ if Capybara::VERSION == "3.40.0"
 end
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ] do |options|
+    # Capybara can relaunch Chrome after a reset without reapplying Rails' screen_size.
+    options.add_argument("--window-size=1400,1400")
+  end
 
   teardown do
     page.current_window.resize_to(*@original_browser_size) if @original_browser_size
