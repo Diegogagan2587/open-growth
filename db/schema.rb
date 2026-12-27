@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_051405) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -796,6 +796,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
     t.index ["shopping_item_id"], name: "index_planned_expenses_on_shopping_item_id"
   end
 
+  create_table "project_board_columns", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "account_id", null: false
+    t.string "name", limit: 60, null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_project_board_columns_on_account_id"
+    t.index ["project_id", "name"], name: "index_project_board_columns_on_project_id_and_name", unique: true
+    t.index ["project_id"], name: "index_project_board_columns_on_project_id"
+  end
+
   create_table "project_docs", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "doc_id", null: false
@@ -979,8 +991,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
     t.string "taskable_type"
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.bigint "board_column_id"
     t.index ["account_id", "task_number"], name: "index_tasks_on_account_id_and_task_number", unique: true
     t.index ["account_id"], name: "index_tasks_on_account_id"
+    t.index ["board_column_id"], name: "index_tasks_on_board_column_id"
     t.index ["metadata"], name: "index_tasks_on_metadata", using: :gin
     t.index ["priority"], name: "index_tasks_on_priority"
     t.index ["project_id", "task_number"], name: "index_tasks_on_project_id_and_task_number", unique: true
@@ -1115,6 +1129,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
   add_foreign_key "planned_expenses", "income_events"
   add_foreign_key "planned_expenses", "income_events", column: "origin_income_event_id"
   add_foreign_key "planned_expenses", "shopping_items"
+  add_foreign_key "project_board_columns", "accounts"
+  add_foreign_key "project_board_columns", "projects"
   add_foreign_key "project_docs", "docs"
   add_foreign_key "project_docs", "projects"
   add_foreign_key "project_links", "links"
@@ -1143,6 +1159,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_063213) do
   add_foreign_key "task_comments", "tasks"
   add_foreign_key "task_comments", "users"
   add_foreign_key "tasks", "accounts"
+  add_foreign_key "tasks", "project_board_columns", column: "board_column_id"
   add_foreign_key "tasks", "projects"
   add_foreign_key "tasks", "users", column: "owner_id"
 end

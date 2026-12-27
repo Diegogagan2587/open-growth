@@ -78,7 +78,7 @@ module Task
     end
 
     def task_params
-      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :project_id, :owner_id)
+      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :project_id, :owner_id, :board_column_id)
     end
 
     def task_filter_params

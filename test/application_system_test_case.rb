@@ -18,7 +18,12 @@ if Capybara::VERSION == "3.40.0"
 end
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+  browser = ENV["SYSTEM_TEST_HEADED"] == "1" ? :chrome : :headless_chrome
+  driven_by :selenium, using: browser, screen_size: [ 1400, 1400 ] do |options|
+    options.add_argument("--window-size=1400,1400")
+    options.add_argument("--enable-logging") if ENV["CHROME_LOG_FILE"].present?
+    options.binary = ENV["SYSTEM_TEST_CHROME_BINARY"] if ENV["SYSTEM_TEST_CHROME_BINARY"].present?
+  end
 
   teardown do
     page.current_window.resize_to(*@original_browser_size) if @original_browser_size

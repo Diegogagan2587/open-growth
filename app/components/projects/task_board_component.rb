@@ -1,8 +1,28 @@
 # frozen_string_literal: true
 
 class Projects::TaskBoardComponent < ViewComponent::Base
-  def initialize(tasks:, show_project_label: true)
-    @tasks_by_status = tasks.group_by(&:status)
+  def initialize(tasks:, board_columns: [], show_project_label: true)
+    @board_columns = board_columns
     @show_project_label = show_project_label
+    @tasks_by_column = if custom_columns?
+      tasks.group_by { |task| task.board_column_id&.to_s || "unassigned" }
+    else
+      tasks.group_by(&:status)
+    end
+  end
+
+  private
+
+  def custom_columns?
+    @board_columns.any?
+  end
+
+  def column_labels
+    if custom_columns?
+      [ [ "unassigned", t("projects.board_columns.unassigned") ] ] +
+        @board_columns.map { |column| [ column.id.to_s, column.name ] }
+    else
+      Projects::Task::STATUSES.map { |status| [ status, t("tasks.status.#{status}") ] }
+    end
   end
 end

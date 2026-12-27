@@ -9,7 +9,8 @@ module Projects
     end
 
     def show
-      @tasks = @project.tasks.order(created_at: :desc)
+      @tasks = @project.tasks.for_account(Current.account).order(created_at: :desc)
+      @board_columns = @project.board_columns.to_a
       @docs = @project.docs
       @links = @project.links
       @meetings = @project.meetings.upcoming

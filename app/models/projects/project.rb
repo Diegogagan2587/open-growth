@@ -6,6 +6,7 @@ module Projects
     belongs_to :account
     belongs_to :user, foreign_key: :owner_id
     has_many :tasks, dependent: :destroy
+    has_many :board_columns, -> { order(:position, :id) }, inverse_of: :project, dependent: :destroy
     has_many :project_docs, dependent: :destroy
     has_many :docs, through: :project_docs
     has_many :project_links, dependent: :destroy

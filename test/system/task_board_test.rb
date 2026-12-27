@@ -49,7 +49,7 @@ class TaskBoardTest < ApplicationSystemTestCase
     visit task_root_path
 
     { right: "backlog", left: "blocked" }.each do |edge, status|
-      column = "[data-kanban-target='column'][data-status='#{status}']"
+      column = "[data-kanban-target='column'][data-column-key='#{status}']"
       drag_task_to(task, column, edge: edge)
       assert_selector "#{column} [data-task-id='#{task.id}']"
       Selenium::WebDriver::Wait.new(timeout: 3).until { task.reload.status == status }
@@ -88,7 +88,7 @@ class TaskBoardTest < ApplicationSystemTestCase
     assert_no_selector "[data-task-id='#{unassigned_task.id}']"
     page.execute_script("arguments[0].scrollIntoView({ block: 'start' })", find("[data-controller='kanban']"))
 
-    column = "[data-kanban-target='column'][data-status='backlog']"
+    column = "[data-kanban-target='column'][data-column-key='backlog']"
     drag_task_to(task, column, edge: :right)
     assert_selector "#{column} [data-task-id='#{task.id}']"
     Selenium::WebDriver::Wait.new(timeout: 3).until { task.reload.status == "backlog" }
@@ -105,7 +105,7 @@ class TaskBoardTest < ApplicationSystemTestCase
 
     visit project_path(project)
     wait_for_board
-    column = "[data-kanban-target='column'][data-status='backlog']"
+    column = "[data-kanban-target='column'][data-column-key='backlog']"
     card = find("[data-task-id='#{task.id}']")
     assert_equal task_task_path(task), card["data-task-url"]
     destination = find(column)
@@ -115,6 +115,35 @@ class TaskBoardTest < ApplicationSystemTestCase
 
     visit project_path(project)
     assert_selector "#{column} [data-task-id='#{task.id}']"
+  end
+
+  test "dragging on a custom project board changes the column but not the task status" do
+    user = users(:one)
+    account = user.accounts.first
+    project = Projects::Project.create!(account: account, user: user, name: "Experiment board", status: "active", priority: "medium")
+    task = project.tasks.create!(account: account, user: user, title: "Test an idea", status: "backlog", priority: "medium")
+
+    resize_browser_to(1400, 1400)
+    sign_in(user)
+    visit project_path(project)
+    click_link I18n.t("projects.board_columns.title")
+    fill_in I18n.t("projects.board_columns.name"), with: "Experiment"
+    click_button I18n.t("projects.board_columns.add")
+    assert_field I18n.t("projects.board_columns.name"), with: "Experiment"
+    experiment = project.board_columns.find_by!(name: "Experiment")
+
+    visit project_path(project)
+    wait_for_board
+
+    card = "[data-task-id='#{task.id}']"
+    experiment_column = "[data-kanban-target='column'][data-column-key='#{experiment.id}']"
+    assert_selector "[data-column-key='unassigned'] #{card}"
+    find(card).drag_to(find(experiment_column))
+    Selenium::WebDriver::Wait.new(timeout: 3).until { task.reload.board_column_id == experiment.id }
+
+    visit project_path(project)
+    assert_selector "#{experiment_column} #{card}"
+    assert_equal "backlog", task.reload.status
   end
 
   private

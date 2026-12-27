@@ -105,13 +105,18 @@
           <h2 class="text-lg font-semibold text-foreground">Tasks</h2>
           <p class="text-xs text-muted-foreground mt-1">Vista: Kanban</p>
         </div>
-        <%= render Ui::ButtonComponent.new(href: new_project_task_path(@project), label: "New Task", variant: "default") %>
+        <div class="flex flex-wrap justify-end gap-2">
+          <% if @project.owned_by?(Current.user) %>
+            <%= render Ui::ButtonComponent.new(href: project_board_columns_path(@project), label: t("projects.board_columns.title"), variant: "outline") %>
+          <% end %>
+          <%= render Ui::ButtonComponent.new(href: new_project_task_path(@project), label: "New Task", variant: "default") %>
+        </div>
       </div>
     </div>
 
-    <% if @tasks.any? %>
+    <% if @tasks.any? || @board_columns.any? %>
       <div class="py-4 sm:px-4">
-        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, show_project_label: false) %>
+        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, board_columns: @board_columns, show_project_label: false) %>
       </div>
     <% else %>
       <div class="p-6 text-center text-muted-foreground">

@@ -98,7 +98,7 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config google-chrome-stable
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config xvfb xauth google-chrome-stable
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -112,9 +112,17 @@ jobs:
       - name: Run tests
         env:
           RAILS_ENV: test
+          SYSTEM_TEST_HEADED: "1"
+          SYSTEM_TEST_CHROME_BINARY: /usr/bin/google-chrome
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           # REDIS_URL: redis://localhost:6379/0
-        run: bin/rails db:test:prepare test test:system
+        run: |
+          google-chrome --version
+          export CHROME_LOG_FILE="$RUNNER_TEMP/chrome-test.log"
+          xvfb-run -a -s "-screen 0 1600x1600x24" bin/rails db:test:prepare test test:system || {
+            tail -n 50 "$CHROME_LOG_FILE" 2>/dev/null || true
+            exit 1
+          }
 
       - name: Keep screenshots from failed system tests
         uses: actions/upload-artifact@v7
