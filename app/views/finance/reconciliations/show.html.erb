@@ -33,8 +33,10 @@
           <% end %>
         </div>
         <%= render "finance/reconciliations/snapshot", title: t("reconciliation.before"), snapshot: review[:before],
+          opposite: review[:after], direction: :removed,
           account_names: @account_names, category_names: @category_names %>
         <%= render "finance/reconciliations/snapshot", title: t("reconciliation.after"), snapshot: review[:after],
+          opposite: review[:before], direction: :added,
           account_names: @account_names, category_names: @category_names %>
       </div>
       <% if review[:target_changed] %><p class="text-sm text-muted-foreground"><%= t("reconciliation.target_changed") %></p><% end %>

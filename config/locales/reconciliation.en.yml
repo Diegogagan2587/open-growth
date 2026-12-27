@@ -6,6 +6,9 @@ en:
     original: "Original transcription"
     before: "Before"
     after: "After"
+    diff:
+      removed: "Previous value"
+      added: "New value"
     candidates: "Possible matching entries"
     confirm_mxn: "I confirmed that the statement is in MXN."
     confirm_distinct: "I confirmed this is a distinct transaction."
