@@ -62,9 +62,9 @@ module Projects
     end
 
     def ensure_project_owner
-      unless @project.owner_id == Current.user.id
-        redirect_to project_path(@project)
-      end
+      return if @project.owned_by?(Current.user)
+
+      redirect_to project_path(@project), alert: t("projects.owner_only"), status: :see_other
     end
 
     def project_params

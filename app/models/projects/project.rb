@@ -21,6 +21,10 @@ module Projects
 
     scope :for_account, ->(account) { where(account_id: account.id) }
 
+    def owned_by?(actor)
+      actor.present? && owner_id == actor.id
+    end
+
     def completion_percentage
       return 0 if tasks.empty?
 
