@@ -35,7 +35,7 @@ class AreaNavigationTest < ApplicationSystemTestCase
   end
 
   test "the mobile drawer exposes the same area menus and closes on navigation" do
-    page.current_window.resize_to(390, 844)
+    resize_browser_to(390, 844)
     visit finance_path
 
     assert_selector "header [data-trigger-variant='menu']"
@@ -52,7 +52,5 @@ class AreaNavigationTest < ApplicationSystemTestCase
       assert_link I18n.t("nav.task_areas"), href: task_areas_path
       assert_selector "a[aria-current='page'][href='#{task_root_path}']"
     end
-  ensure
-    page.current_window.resize_to(1400, 1400)
   end
 end

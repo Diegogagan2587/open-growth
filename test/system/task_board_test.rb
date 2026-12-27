@@ -1,10 +1,6 @@
 require "application_system_test_case"
 
 class TaskBoardTest < ApplicationSystemTestCase
-  teardown do
-    page.current_window.resize_to(*@original_window_size) if @original_window_size
-  end
-
   test "a vertical swipe on a mobile status column scrolls to its last task" do
     user = users(:one)
     account = user.accounts.first
@@ -17,6 +13,7 @@ class TaskBoardTest < ApplicationSystemTestCase
     sign_in_on_mobile(user)
     visit task_root_path(sort: "newest")
 
+    wait_for_board
     last_card = find("[data-task-id='#{tasks.first.id}']")
     assert page.evaluate_script("arguments[0].getBoundingClientRect().top > innerHeight", last_card)
 
@@ -104,9 +101,11 @@ class TaskBoardTest < ApplicationSystemTestCase
     project = Projects::Project.create!(account: account, user: user, name: "Desktop board", status: "active", priority: "medium")
     task = project.tasks.create!(account: account, user: user, title: "Move with a mouse", status: "blocked", priority: "medium")
 
+    resize_browser_to(1400, 1400)
     sign_in(user)
 
     visit project_path(project)
+    wait_for_board
     column = "[data-kanban-target='column'][data-status='backlog']"
     card = find("[data-task-id='#{task.id}']")
     assert_equal task_task_path(task), card["data-task-url"]
@@ -122,9 +121,7 @@ class TaskBoardTest < ApplicationSystemTestCase
   private
 
   def sign_in_on_mobile(user)
-    window = page.current_window
-    @original_window_size = window.size
-    window.resize_to(390, 844)
+    resize_browser_to(390, 844)
     sign_in(user)
   end
 
@@ -136,7 +133,15 @@ class TaskBoardTest < ApplicationSystemTestCase
     assert_no_current_path new_session_path
   end
 
+  def wait_for_board
+    board = find("[data-controller='kanban']")
+    Selenium::WebDriver::Wait.new(timeout: 3).until do
+      page.evaluate_script("Boolean(window.Stimulus?.getControllerForElementAndIdentifier(arguments[0], 'kanban'))", board)
+    end
+  end
+
   def drag_task_to(task, destination, edge:)
+    wait_for_board
     card = find("[data-task-id='#{task.id}']")
     reached = using_wait_time(4) do
       page.evaluate_async_script(<<~JS, card, destination, edge.to_s)
