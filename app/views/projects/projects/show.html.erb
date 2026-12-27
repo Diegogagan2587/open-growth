@@ -56,23 +56,23 @@
   <% end %>
 
   <div class="bg-card rounded-lg shadow mb-8">
-    <div class="px-6 py-4 border-b border-border">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-semibold text-foreground">Tasks</h2>
-          <p class="text-xs text-muted-foreground mt-1">Vista: Kanban</p>
-        </div>
-        <%= render Ui::ButtonComponent.new(href: new_project_task_path(@project), label: "New Task", variant: "default") %>
-      </div>
+    <div class="px-6 py-4 border-b border-border flex items-center justify-between">
+      <h2 class="text-lg font-semibold text-foreground">Links</h2>
+      <%= render Ui::ButtonComponent.new(href: new_project_link_path(@project), label: "New Link", variant: "default") %>
     </div>
-
-    <% if @tasks.any? %>
-      <div class="py-4 sm:px-4">
-        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, show_project_label: false) %>
+    <% if @links.any? %>
+      <div class="p-4">
+        <% @links.each do |link| %>
+          <div class="py-2 text-sm border-b border-border last:border-0 pb-3">
+            <p class="font-medium"><%= link_to link.title, project_link_path(@project, link), class: "text-accent hover:text-foreground" %></p>
+            <p class="text-xs text-muted-foreground"><%= link_to link.url, link.url, target: "_blank", rel: "noopener noreferrer" %></p>
+            <p class="text-muted-foreground"><%= truncate(link.description, length: 100) %></p>
+          </div>
+        <% end %>
       </div>
     <% else %>
       <div class="p-6 text-center text-muted-foreground">
-        <%= link_to "Create the first task", new_project_task_path(@project), class: "text-accent hover:text-foreground font-medium" %>
+        <%= link_to "Create the first link", new_project_link_path(@project), class: "text-accent hover:text-foreground font-medium" %>
       </div>
     <% end %>
   </div>
@@ -99,23 +99,23 @@
   </div>
 
   <div class="bg-card rounded-lg shadow mb-8">
-    <div class="px-6 py-4 border-b border-border flex items-center justify-between">
-      <h2 class="text-lg font-semibold text-foreground">Links</h2>
-      <%= render Ui::ButtonComponent.new(href: new_project_link_path(@project), label: "New Link", variant: "default") %>
+    <div class="px-6 py-4 border-b border-border">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-foreground">Tasks</h2>
+          <p class="text-xs text-muted-foreground mt-1">Vista: Kanban</p>
+        </div>
+        <%= render Ui::ButtonComponent.new(href: new_project_task_path(@project), label: "New Task", variant: "default") %>
+      </div>
     </div>
-    <% if @links.any? %>
-      <div class="p-4">
-        <% @links.each do |link| %>
-          <div class="py-2 text-sm border-b border-border last:border-0 pb-3">
-            <p class="font-medium"><%= link_to link.title, project_link_path(@project, link), class: "text-accent hover:text-foreground" %></p>
-            <p class="text-xs text-muted-foreground"><%= link_to link.url, link.url, target: "_blank", rel: "noopener noreferrer" %></p>
-            <p class="text-muted-foreground"><%= truncate(link.description, length: 100) %></p>
-          </div>
-        <% end %>
+
+    <% if @tasks.any? %>
+      <div class="py-4 sm:px-4">
+        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, show_project_label: false) %>
       </div>
     <% else %>
       <div class="p-6 text-center text-muted-foreground">
-        <%= link_to "Create the first link", new_project_link_path(@project), class: "text-accent hover:text-foreground font-medium" %>
+        <%= link_to "Create the first task", new_project_task_path(@project), class: "text-accent hover:text-foreground font-medium" %>
       </div>
     <% end %>
   </div>
