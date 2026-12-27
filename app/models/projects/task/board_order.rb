@@ -21,7 +21,8 @@ class Projects::Task::BoardOrder
 
       ids.insert(index, task.id)
       ids.each_with_index do |id, position|
-        tasks.where(id: id).where("#{position_field} IS DISTINCT FROM ?", position).update_all(position_field => position)
+        row = tasks.where(id: id)
+        row.where.not(position_field => position).or(row.where(position_field => nil)).update_all(position_field => position)
       end
     end
   end

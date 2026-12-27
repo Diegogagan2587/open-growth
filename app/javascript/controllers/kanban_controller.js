@@ -160,8 +160,6 @@ export default class extends Controller {
     if (!cardsContainer) return
 
     const previousKey = previousContainer.closest("[data-kanban-target='column']")?.dataset.columnKey
-    if (!this.manualOrderUrlValue && previousKey === columnKey) return
-
     const originalContainer = this.originalContainer
     const originalNextSibling = this.originalNextSibling
     if (this.placeholder?.parentElement === cardsContainer) cardsContainer.insertBefore(this.draggedCard, this.placeholder)
@@ -175,7 +173,7 @@ export default class extends Controller {
       if (cardsContainer !== originalContainer || this.draggedCard.nextElementSibling !== originalNextSibling) {
         this.persistPlacement(this.draggedCard, columnKey, originalContainer, originalNextSibling)
       }
-    } else {
+    } else if (previousKey !== columnKey) {
       this.persistMove(this.draggedCard, columnKey, originalContainer, originalNextSibling)
     }
   }
