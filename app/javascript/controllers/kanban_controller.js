@@ -180,6 +180,23 @@ export default class extends Controller {
     }
   }
 
+  reorder(event) {
+    if (this.savingOrder || this.draggedCard) return
+
+    const button = event.currentTarget
+    const card = button.closest('[data-kanban-target="card"]')
+    const container = card.parentElement
+    const next = card.nextElementSibling
+    const up = event.params.direction === "up"
+    const neighbor = up ? card.previousElementSibling : next
+    if (!neighbor) return
+
+    container.insertBefore(card, up ? neighbor : neighbor.nextElementSibling)
+    button.focus({ preventScroll: true })
+    const columnKey = container.closest('[data-kanban-target="column"]').dataset.columnKey
+    this.persistPlacement(card, columnKey, container, next)
+  }
+
   updateCounts() {
     this.columnTargets.forEach((column) => {
       const columnKey = column.dataset.columnKey

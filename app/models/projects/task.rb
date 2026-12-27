@@ -20,6 +20,7 @@ module Projects
 
     before_validation :clear_previous_board_column, if: :will_save_change_to_project_id?
     before_validation :clear_task_board_position, if: :will_save_change_to_status?
+    before_validation :clear_project_board_position, if: :project_lane_changed?
     before_create :set_account_and_task_number
 
     normalizes :contexts, with: ->(values) { values.compact.map { |value| value.squish.downcase }.reject(&:blank?).uniq }
@@ -76,6 +77,7 @@ module Projects
       )
     }
     scope :by_task_board_position, -> { order(task_board_position: :asc) }
+    scope :by_project_board_position, -> { order(project_board_position: :asc) }
     scope :by_roi, -> { order(Arel.sql("expected_benefit::numeric / NULLIF(estimated_effort, 0) DESC NULLS LAST")) }
     scope :newest_first, -> { order(created_at: :desc) }
 
@@ -118,6 +120,15 @@ module Projects
 
     def clear_task_board_position
       self.task_board_position = nil
+    end
+
+    def project_lane_changed?
+      will_save_change_to_project_id? || will_save_change_to_board_column_id? ||
+        (will_save_change_to_status? && project_board_position.present? && !project&.board_columns&.exists?)
+    end
+
+    def clear_project_board_position
+      self.project_board_position = nil
     end
 
     def clear_previous_board_column

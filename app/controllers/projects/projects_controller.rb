@@ -14,7 +14,8 @@ module Projects
       @selected_context = params[:context].to_s.presence
       tasks = tasks.by_context(@selected_context)
       tasks = tasks.by_roi if params[:sort] == "roi"
-      @tasks = tasks.newest_first
+      tasks = tasks.by_project_board_position if params[:sort] == "my_order"
+      @tasks = tasks.newest_first.order(:id)
       @board_columns = @project.board_columns.to_a
       @docs = @project.docs
       @links = @project.links

@@ -3,3 +3,5 @@ en:
     board_order:
       label: "My order"
       save_error: "Could not save the order. Refresh the board and try again."
+      up: "Move up"
+      down: "Move down"
