@@ -45,8 +45,8 @@ module Projects
     end
 
     def destroy
-      @doc.destroy
-      redirect_to project_docs_path(@project), notice: t("docs.flash.destroyed")
+      @project.docs.delete(@doc)
+      redirect_to project_docs_path(@project), status: :see_other, notice: t("projects.document_links.unlinked")
     end
 
     private

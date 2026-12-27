@@ -43,4 +43,16 @@ class ProjectDocumentLinksTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to new_project_document_link_path(@project)
   end
+
+  test "removing a document from a project keeps the original and other links" do
+    @project.docs << @doc
+
+    assert_no_difference("Projects::Doc.count") do
+      delete project_doc_path(@project, @doc)
+    end
+    assert_redirected_to project_docs_path(@project)
+    assert_empty @project.docs.reload
+    assert_equal [ @doc.id ], @other_project.docs.ids
+    assert_equal "Original text", @doc.reload.content
+  end
 end

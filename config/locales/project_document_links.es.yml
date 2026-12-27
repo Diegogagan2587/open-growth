@@ -9,3 +9,5 @@ es:
       empty: "No hay documentos sin vincular en esta cuenta."
       unavailable: "Ese documento no está disponible para vincular."
       linked: "Documento vinculado a este proyecto."
+      unlink: "Desvincular del proyecto"
+      unlinked: "Documento desvinculado. El original sigue en Documentos."

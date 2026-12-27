@@ -9,3 +9,5 @@ en:
       empty: "There are no unlinked documents in this account."
       unavailable: "That document is not available to link."
       linked: "Document linked to this project."
+      unlink: "Unlink from project"
+      unlinked: "Document unlinked. The original is still in Documents."

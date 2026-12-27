@@ -10,7 +10,7 @@
       </div>
       <div class="flex gap-2">
         <%= render Ui::ButtonComponent.new(href: edit_project_doc_path(@project, @doc), label: "Edit", variant: "outline") %>
-        <%= render Ui::ButtonComponent.new(href: project_doc_path(@project, @doc), label: "Delete", variant: "destructive", method: :delete) %>
+        <%= render Ui::ButtonComponent.new(href: project_doc_path(@project, @doc), label: t("projects.document_links.unlink"), variant: :outline, method: :delete) %>
       </div>
     </div>
   </div>
