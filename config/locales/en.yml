@@ -1012,6 +1012,7 @@ en:
           empty: "Empty"
 
   projects:
+    owner_only: "Only the project owner can edit or delete this project."
     flash:
       created: "Project was successfully created."
       updated: "Project was successfully updated."

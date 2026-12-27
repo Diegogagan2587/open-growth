@@ -1014,6 +1014,7 @@ es:
           empty: "Vacío"
 
   projects:
+    owner_only: "Solo el propietario del proyecto puede editarlo o eliminarlo."
     flash:
       created: "Proyecto creado exitosamente."
       updated: "Proyecto actualizado exitosamente."
