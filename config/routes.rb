@@ -5,7 +5,9 @@ Rails.application.routes.draw do
   end
   get "/.well-known/oauth-authorization-server", to: "career/oauth_metadata#server"
   get "/.well-known/oauth-protected-resource/mcp/career", to: "career/oauth_metadata#resource"
-  get "/.well-known/oauth-protected-resource", to: "career/oauth_metadata#resource"
+  get "/.well-known/oauth-protected-resource/mcp", to: "career/oauth_metadata#open_growth_resource"
+  get "/.well-known/oauth-protected-resource", to: "career/oauth_metadata#open_growth_resource"
+  resource :mcp, controller: "open_growth_mcp/server", only: %i[show create destroy]
   resource :mcp, path: "mcp/career", controller: "career/mcp", as: :mcp_career, only: [ :show, :create, :destroy ]
 
   get "/.well-known/oauth-protected-resource/mcp/finance", to: "career/oauth_metadata#finance_resource"

@@ -12,7 +12,7 @@ module Settings
           account_membership: @account_membership,
           name: credential_params[:name],
           scopes: credential_params[:scopes],
-          audience: ::Career::McpConfiguration.resource
+          audience: OpenGrowthMcp::Configuration.resource
         )
         @plaintext_token = @issued_token.plaintext_token
         response.headers["Cache-Control"] = "no-store, private"
@@ -36,7 +36,7 @@ module Settings
 
       def load_page(credential: nil)
         @section = "mcp_access"
-        @endpoint = ::Career::McpConfiguration.resource
+        @endpoint = OpenGrowthMcp::Configuration.resource
         @credentials = @account_membership.career_mcp_access_tokens.newest_first
         @credential = credential || @account_membership.career_mcp_access_tokens.build
       end
