@@ -1,0 +1,8 @@
+es:
+  tasks:
+    contexts:
+      label: "Contextos"
+      help: "Lugares, herramientas o situaciones en los que puedes hacer la tarea. Separa los contextos con comas."
+      reuse: "Añadir un contexto existente"
+      filter: "Contexto"
+      all: "Todos los contextos"

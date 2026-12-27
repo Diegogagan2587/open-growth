@@ -36,6 +36,12 @@
             <%= " · Overdue" if @task.overdue? %>
           </dd>
         </div>
+        <% if @task.contexts.any? %>
+          <div>
+            <dt class="font-medium text-muted-foreground"><%= t("tasks.contexts.label") %></dt>
+            <dd class="break-words text-foreground"><%= @task.contexts_text %></dd>
+          </div>
+        <% end %>
         <% if (score = @task.roi_score) %>
           <div>
             <dt class="font-medium text-muted-foreground"><%= t("tasks.roi.score") %></dt>

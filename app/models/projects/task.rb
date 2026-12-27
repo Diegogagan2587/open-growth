@@ -21,6 +21,8 @@ module Projects
     before_validation :clear_previous_board_column, if: :will_save_change_to_project_id?
     before_create :set_account_and_task_number
 
+    normalizes :contexts, with: ->(values) { values.compact.map { |value| value.squish.downcase }.reject(&:blank?).uniq }
+
     validates :title, presence: true
     validates :task_number, uniqueness: { scope: :account_id, allow_nil: true }
     validates :status, inclusion: { in: STATUSES }
@@ -44,6 +46,7 @@ module Projects
         where(project_id: project_id)
       end
     end
+    scope :by_context, ->(name) { name.present? ? where("? = ANY(tasks.contexts)", name) : all }
     scope :unassigned, -> { where(project_id: nil) }
 
     # Sort scopes
@@ -76,6 +79,18 @@ module Projects
 
     before_save :sync_completed_at, if: :will_save_change_to_status?
     after_update :clear_dashboard_task_deferrals, if: :dashboard_visibility_changed?
+
+    def self.context_names
+      distinct.pluck(Arel.sql("unnest(tasks.contexts)")).sort
+    end
+
+    def contexts_text
+      contexts.join(", ")
+    end
+
+    def contexts_text=(text)
+      self.contexts = text.split(",")
+    end
 
     def roi_score
       expected_benefit.fdiv(estimated_effort) if expected_benefit && estimated_effort&.positive?

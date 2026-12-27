@@ -24,6 +24,9 @@
                   <span class="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground"><%= task.project_name %></span>
                 <% end %>
               </div>
+              <% if task.contexts.any? %>
+                <p class="mt-2 break-words text-xs text-muted-foreground"><%= task.contexts_text %></p>
+              <% end %>
               <% if task.due_date.present? %>
                 <p class="mt-2 text-xs <%= task.overdue? ? 'font-semibold text-destructive' : 'text-muted-foreground' %>"><%= task.overdue? ? "Overdue · " : "Due " %><%= l(task.due_date, format: :short) %></p>
               <% end %>
