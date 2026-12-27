@@ -1,0 +1,9 @@
+en:
+  tasks:
+    roi:
+      heading: "ROI estimate (optional)"
+      explanation: "Expected benefit ÷ estimated effort. Higher means more benefit per point of effort."
+      expected_benefit: "Expected benefit"
+      estimated_effort: "Estimated effort"
+      score: "ROI score"
+      not_set: "Not estimated"

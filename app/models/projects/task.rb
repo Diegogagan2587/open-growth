@@ -2,6 +2,7 @@ module Projects
   class Task < ApplicationRecord
     STATUSES = %w[blocked backlog in_progress in_review done cancelled].freeze
     PRIORITIES = %w[low medium high].freeze
+    ROI_ESTIMATES = [ 1, 2, 3, 5, 8, 13, 21 ].freeze
 
     belongs_to :project, optional: true
     belongs_to :board_column, optional: true, inverse_of: :tasks
@@ -24,6 +25,8 @@ module Projects
     validates :task_number, uniqueness: { scope: :account_id, allow_nil: true }
     validates :status, inclusion: { in: STATUSES }
     validates :priority, inclusion: { in: PRIORITIES }
+    validates :expected_benefit, :estimated_effort,
+      numericality: { only_integer: true }, inclusion: { in: ROI_ESTIMATES }, allow_nil: true
     validate :board_column_matches_project
     validate :owner_belongs_to_account, if: -> { new_record? || will_save_change_to_owner_id? || will_save_change_to_account_id? }
     scope :for_account, ->(account) { where(account_id: account.id) }
@@ -72,6 +75,10 @@ module Projects
 
     before_save :sync_completed_at, if: :will_save_change_to_status?
     after_update :clear_dashboard_task_deferrals, if: :dashboard_visibility_changed?
+
+    def roi_score
+      expected_benefit.fdiv(estimated_effort) if expected_benefit && estimated_effort&.positive?
+    end
 
     def status_label
       I18n.t("tasks.status.#{status}", default: status)
