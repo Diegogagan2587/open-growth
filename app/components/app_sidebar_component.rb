@@ -58,7 +58,7 @@ class AppSidebarComponent < ViewComponent::Base
   ICONS = {
     all_areas: "m15 5-7 7 7 7",
     dashboard: "M3 10.5L12 3l9 7.5M5.25 9.75V21h13.5V9.75",
-    finance: "M4 10h16M4 14h16M7 6h10M7 18h10",
+    finance: "M4 8V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1M4 8h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8m17 4h-4a2 2 0 0 0 0 4h4m-4-2h.01",
     tasks_and_projects: "M9 11l3 3L22 4M18 12v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12",
     household: "M3 4h2l2 11h12l2-8H6m3 13h.01M18 20h.01",
     personal: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21v-2a8 8 0 0 1 16 0v2",
