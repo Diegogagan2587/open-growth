@@ -203,6 +203,7 @@ Rails.application.routes.draw do
   get "/task/recurring_tasks", to: redirect("/task")
 
   namespace :task do
+    resource :board_order, only: :update
     root to: "recurring_tasks#index"
     get "close_panel", to: "tasks#close_panel"
     resources :areas, controller: "areas", path: "areas"
@@ -237,6 +238,7 @@ Rails.application.routes.draw do
   scope module: :projects do
     resources :projects do
       resources :board_columns, only: [ :index, :create, :update, :destroy ]
+      resource :board_order, only: :update, controller: "/task/board_orders"
       resources :document_links, only: [ :new, :create ]
       resources :tasks
       resources :docs

@@ -1,4 +1,7 @@
-<div class="overflow-x-auto scroll-smooth snap-x snap-mandatory px-[3vw] sm:snap-none sm:px-0" data-controller="kanban" data-kanban-custom-columns-value="<%= custom_columns? %>" data-action="scroll->kanban#rememberCenteredColumn dragover@document->kanban#trackDragPointer" aria-label="Task board columns">
+<div class="overflow-x-auto scroll-smooth snap-x snap-mandatory px-[3vw] sm:snap-none sm:px-0" data-controller="kanban" data-kanban-manual-order-url-value="<%= @manual_order_url %>" data-kanban-custom-columns-value="<%= custom_columns? %>" data-action="scroll->kanban#rememberCenteredColumn dragover@document->kanban#trackDragPointer" aria-label="Task board columns">
+  <% if @manual_order_url %>
+    <p role="alert" class="hidden py-2 text-sm text-destructive" data-kanban-target="saveError"><%= t("tasks.board_order.save_error") %></p>
+  <% end %>
   <div class="flex w-max gap-2 pb-2">
     <% column_labels.each do |column_key, label| %>
       <% column_tasks = @tasks_by_column.fetch(column_key, []) %>
@@ -26,6 +29,14 @@
               </div>
               <% if task.contexts.any? %>
                 <p class="mt-2 break-words text-xs text-muted-foreground"><%= task.contexts_text %></p>
+              <% end %>
+              <% if @manual_order_url %>
+                <div class="mt-2 flex justify-end gap-1">
+                  <%= render Ui::ButtonComponent.new(label: "↑", aria_label: t("tasks.board_order.up"), size: :icon, variant: :ghost,
+                    data: { action: "click->kanban#reorder", kanban_direction_param: "up" }) %>
+                  <%= render Ui::ButtonComponent.new(label: "↓", aria_label: t("tasks.board_order.down"), size: :icon, variant: :ghost,
+                    data: { action: "click->kanban#reorder", kanban_direction_param: "down" }) %>
+                </div>
               <% end %>
               <% if task.due_date.present? %>
                 <p class="mt-2 text-xs <%= task.overdue? ? 'font-semibold text-destructive' : 'text-muted-foreground' %>"><%= task.overdue? ? "Overdue · " : "Due " %><%= l(task.due_date, format: :short) %></p>

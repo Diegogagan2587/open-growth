@@ -1,0 +1,2 @@
+- [x] Save and render manual ordering on the main board.
+- [x] Support project boards and button-based reordering; verify in a browser.

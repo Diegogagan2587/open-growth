@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_064500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_142600) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -995,6 +995,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_064500) do
     t.integer "expected_benefit"
     t.integer "estimated_effort"
     t.text "contexts", default: [], null: false, array: true
+    t.integer "task_board_position"
+    t.integer "project_board_position"
     t.index ["account_id", "task_number"], name: "index_tasks_on_account_id_and_task_number", unique: true
     t.index ["account_id"], name: "index_tasks_on_account_id"
     t.index ["board_column_id"], name: "index_tasks_on_board_column_id"

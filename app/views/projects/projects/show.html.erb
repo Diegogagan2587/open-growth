@@ -123,13 +123,13 @@
           <div>
             <label for="project-task-sort" class="mb-1 block text-xs font-medium text-muted-foreground"><%= t("tasks.roi.sort_cards") %></label>
             <%= render Ui::SelectComponent.new(name: "sort", id: "project-task-sort",
-              options: [[t("tasks.roi.newest"), "newest"], [t("tasks.roi.score"), "roi"]], selected: params[:sort] || "newest",
+              options: [[t("tasks.roi.newest"), "newest"], [t("tasks.roi.score"), "roi"], [t("tasks.board_order.label"), "my_order"]], selected: params[:sort] || "newest",
               data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
           </div>
           <%= render "task/tasks/context_filter", context_names: @context_names, selected_context: @selected_context %>
         <% end %>
 
-        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, board_columns: @board_columns, show_project_label: false) %>
+        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, board_columns: @board_columns, show_project_label: false, manual_order_url: (project_board_order_path(@project) if params[:sort] == "my_order")) %>
       </div>
     <% else %>
       <div class="p-6 text-center text-muted-foreground">
