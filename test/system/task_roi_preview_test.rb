@@ -28,7 +28,11 @@ class TaskRoiPreviewTest < ApplicationSystemTestCase
       select "3", from: "Estimated effort"
     end
     click_button "Update Task"
-    assert_no_selector "[data-controller='task-roi']"
+    assert_selector "[data-task-id='#{task.id}']", text: "ROI score: 2.67"
+    assert_current_path project_path(project)
     assert_in_delta 8.0 / 3, task.reload.roi_score
+
+    select "ROI score", from: "Sort cards by"
+    assert_current_path project_path(project, sort: "roi")
   end
 end

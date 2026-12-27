@@ -31,4 +31,26 @@ class TaskRoiTest < ActionDispatch::IntegrationTest
     assert_equal 13, task.expected_benefit
     assert_equal "medium", task.priority
   end
+
+  test "ROI sorting ranks scored tasks inside their lane and leaves unscored tasks last" do
+    common = { account: @account, user: @user, status: "backlog", priority: "medium" }
+    high = @project.tasks.create!(**common, title: "High return", expected_benefit: 8, estimated_effort: 13, created_at: 2.days.ago)
+    low = @project.tasks.create!(**common, title: "Low return", expected_benefit: 3, estimated_effort: 5, created_at: 1.day.ago)
+    unscored = @project.tasks.create!(**common, title: "Not scored")
+
+    get project_path(@project)
+    assert_equal [ unscored.id, low.id, high.id ], backlog_task_ids
+
+    [ project_path(@project), task_root_path(project_id: @project.id) ].each do |path|
+      get path, params: { sort: "roi" }
+      assert_equal [ high.id, low.id, unscored.id ], backlog_task_ids
+      assert_select "[data-task-id=?]", high.id.to_s, text: /ROI score: 0.62/
+    end
+  end
+
+  private
+
+  def backlog_task_ids
+    css_select("[data-column-key='backlog'] [data-task-id]").map { |card| card["data-task-id"].to_i }
+  end
 end

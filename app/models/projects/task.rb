@@ -71,6 +71,7 @@ module Projects
         due_date: :asc
       )
     }
+    scope :by_roi, -> { order(Arel.sql("expected_benefit::numeric / NULLIF(estimated_effort, 0) DESC NULLS LAST")) }
     scope :newest_first, -> { order(created_at: :desc) }
 
     before_save :sync_completed_at, if: :will_save_change_to_status?

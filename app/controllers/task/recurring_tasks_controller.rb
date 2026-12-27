@@ -24,6 +24,8 @@ module Task
         all_tasks = all_tasks.by_priority_desc
       when :due_date
         all_tasks = all_tasks.by_due_date_asc
+      when :roi
+        all_tasks = all_tasks.by_roi.by_urgency
       when :newest
         all_tasks = all_tasks.newest_first
       else
@@ -35,7 +37,7 @@ module Task
 
       # Pass sort state to view
       @current_sort = sort_option
-      @sort_options = [ "urgency", "priority", "due_date", "newest" ]
+      @sort_options = [ "urgency", "priority", "due_date", "newest", "roi" ]
     end
 
     def show

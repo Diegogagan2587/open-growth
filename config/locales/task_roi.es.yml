@@ -7,3 +7,5 @@ es:
       estimated_effort: "Esfuerzo estimado"
       score: "Puntuación de retorno"
       not_set: "Sin estimar"
+      sort_cards: "Ordenar tarjetas por"
+      newest: "Más recientes"

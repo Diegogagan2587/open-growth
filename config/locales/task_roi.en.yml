@@ -7,3 +7,5 @@ en:
       estimated_effort: "Estimated effort"
       score: "ROI score"
       not_set: "Not estimated"
+      sort_cards: "Sort cards by"
+      newest: "Newest"
