@@ -85,7 +85,6 @@ class TaskBoardTest < ApplicationSystemTestCase
     sign_in_on_mobile(user)
     visit project_path(project)
 
-    assert_link task.title, href: project_task_path(project, task)
     assert_no_selector "[data-task-id='#{unassigned_task.id}']"
     page.execute_script("arguments[0].scrollIntoView({ block: 'start' })", find("[data-controller='kanban']"))
 

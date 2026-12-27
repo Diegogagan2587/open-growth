@@ -63,7 +63,7 @@
 
     <% if @tasks.any? %>
       <div class="py-4 sm:px-4">
-        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, project: @project) %>
+        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, show_project_label: false) %>
       </div>
     <% else %>
       <div class="p-6 text-center text-muted-foreground">
