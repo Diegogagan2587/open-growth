@@ -17,6 +17,8 @@ class TaskDrawerTest < ApplicationSystemTestCase
     visit root_path
     assert_selector "h1", text: I18n.t("dashboard.next_steps_title")
 
+    assert_selector "turbo-frame#task_detail_panel:defined", visible: :all
+
     opener = "a[href='#{task_recurring_task_path(task, return_to: "dashboard")}']"
     find(opener).send_keys(:enter)
     assert_selector "dialog[open] :focus", text: I18n.t("task.recurring_tasks.show.close_panel")
@@ -33,7 +35,7 @@ class TaskDrawerTest < ApplicationSystemTestCase
   end
 
   test "task drawer fills the mobile viewport after scrolling" do
-    page.current_window.resize_to(390, 844)
+    resize_browser_to(390, 844)
     visit new_session_path
     fill_in "email_address", with: @user.email_address
     fill_in "password", with: "password"

@@ -48,7 +48,7 @@ class FinancialPlanExecutionTest < ApplicationSystemTestCase
     checking = Financial::Asset.for_account(@account).find_by!(name: "System checking")
     Financial::PlannedTransaction::Template.create!(account: @account, kind: "liability_payment", description: "Pay card",
       amount: 35, financial_account: checking, financial_liability: card, commits_plan_funds: true)
-    page.current_window.resize_to(420, 900)
+    resize_browser_to(420, 900)
     open_plan_as_user
 
     open_add_editor
@@ -85,7 +85,7 @@ class FinancialPlanExecutionTest < ApplicationSystemTestCase
           amount: 25, financial_account: checking, category: categories(:one))
       end
       @plan.funding_sources.create!(account: @account, description: "Payroll", expected_amount: 1_500, expected_date: Date.current)
-      page.current_window.resize_to(*dimensions)
+      resize_browser_to(*dimensions)
       open_plan_as_user
 
       page.execute_script("window.planDocumentMarker = true")

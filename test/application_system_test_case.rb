@@ -19,4 +19,16 @@ end
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+
+  teardown do
+    page.current_window.resize_to(*@original_browser_size) if @original_browser_size
+  end
+
+  private
+
+  def resize_browser_to(*size)
+    window = page.current_window
+    @original_browser_size ||= window.size
+    window.resize_to(*size)
+  end
 end
