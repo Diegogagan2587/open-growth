@@ -1,0 +1,6 @@
+en:
+  tasks:
+    contexts:
+      label: "Contexts"
+      help: "Places, tools, or situations where you can do this task. Separate multiple contexts with commas."
+      reuse: "Add an existing context"

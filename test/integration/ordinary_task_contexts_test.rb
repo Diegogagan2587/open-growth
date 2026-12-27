@@ -1,0 +1,32 @@
+require "test_helper"
+
+class OrdinaryTaskContextsTest < ActionDispatch::IntegrationTest
+  setup do
+    @account = accounts(:one)
+    @user = users(:one)
+    @project = Projects::Project.create!(account: @account, user: @user, name: "Weekend errands")
+    sign_in_as(@user, @account)
+  end
+
+  test "ordinary task forms save multiple contexts, suggest reusable names, and allow clearing" do
+    get new_project_task_path(@project)
+    assert_select "input[name='task[contexts_text]']"
+
+    post project_tasks_path(@project), params: { task: { title: "Bring the drill", status: "backlog", priority: "medium", contexts_text: " Home, zona-casa-hermano, HOME ,, " } }
+    task = @project.tasks.find_by!(title: "Bring the drill")
+    assert_redirected_to project_task_path(@project, task)
+    assert_equal [ "home", "zona-casa-hermano" ], task.contexts
+
+    get task_task_path(task)
+    assert_select "dd", text: "home, zona-casa-hermano"
+
+    Projects::Task.create!(account: accounts(:two), user: users(:two), title: "Outside task", status: "backlog", priority: "medium", contexts_text: "outside-only")
+    get edit_task_task_path(task)
+    assert_select "select option", text: "zona-casa-hermano"
+    assert_select "select option", text: "outside-only", count: 0
+
+    patch task_task_path(task), params: { task: { contexts_text: "" } }, as: :json
+    assert_response :success
+    assert_empty task.reload.contexts
+  end
+end

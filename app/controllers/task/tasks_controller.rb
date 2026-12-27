@@ -5,6 +5,7 @@ module Task
     before_action :set_task, only: [ :show, :edit, :update ]
     before_action :set_projects, only: [ :edit, :update ]
     before_action :set_account_users, only: [ :edit, :update ]
+    before_action :set_context_options, only: :edit
 
     def edit
       respond_to do |format|
@@ -53,7 +54,10 @@ module Task
         end
       else
         respond_to do |format|
-          format.html { render :edit, status: :unprocessable_entity }
+          format.html do
+            set_context_options
+            render :edit, status: :unprocessable_entity
+          end
           format.json { render json: { errors: @task.errors.full_messages }, status: :unprocessable_entity }
           format.turbo_stream { head :unprocessable_entity }
         end
@@ -75,12 +79,16 @@ module Task
       @projects = Projects::Project.for_account(Current.account).order(:name)
     end
 
+    def set_context_options
+      @context_options = Projects::Task.for_account(Current.account).context_names
+    end
+
     def set_account_users
       @account_users = Current.account.users.order(:name)
     end
 
     def task_params
-      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :project_id, :owner_id, :board_column_id, :expected_benefit, :estimated_effort)
+      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :project_id, :owner_id, :board_column_id, :expected_benefit, :estimated_effort, :contexts_text)
     end
 
     def task_filter_params

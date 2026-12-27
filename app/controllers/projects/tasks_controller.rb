@@ -4,6 +4,7 @@ module Projects
     before_action :set_task, only: [ :show, :edit, :update, :destroy ]
     before_action :ensure_task_access, only: [ :show, :edit, :update, :destroy ]
     before_action :set_account_users, only: [ :new, :create, :edit, :update ]
+    before_action :set_context_options, only: [ :new, :create, :edit, :update ]
 
     def index
       @tasks = @project.tasks.order(created_at: :desc)
@@ -73,7 +74,11 @@ module Projects
     end
 
     def task_params
-      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :owner_id, :expected_benefit, :estimated_effort)
+      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :owner_id, :expected_benefit, :estimated_effort, :contexts_text)
+    end
+
+    def set_context_options
+      @context_options = Projects::Task.for_account(Current.account).context_names
     end
 
     def set_account_users
