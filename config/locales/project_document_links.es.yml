@@ -1,0 +1,13 @@
+es:
+  projects:
+    document_links:
+      title: "Vincular documento existente"
+      new_document: "Nuevo documento"
+      document: "Documento"
+      submit: "Vincular documento"
+      help: "Elige un documento de tu biblioteca. Vincularlo no crea una copia."
+      empty: "No hay documentos sin vincular en esta cuenta."
+      unavailable: "Ese documento no está disponible para vincular."
+      linked: "Documento vinculado a este proyecto."
+      unlink: "Desvincular del proyecto"
+      unlinked: "Documento desvinculado. El original sigue en Documentos."

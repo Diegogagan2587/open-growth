@@ -1,0 +1,2 @@
+- [x] Add the picker and attach an existing document.
+- [x] Unlink a document without deleting the original.
