@@ -18,7 +18,7 @@ module Settings
 
         assert_response :success
         assert_includes response.body, "Local Host Open Growth"
-        assert_includes response.body, ::Career::McpConfiguration.resource
+        assert_includes response.body, OpenGrowthMcp::Configuration.resource
         assert_select "form[action='#{PATH}'][method='post']"
         assert_select "input[name='career_mcp_access_token[scopes][]'][value='career:read']"
         assert_select "input[name='career_mcp_access_token[scopes][]'][value='career:write']"
@@ -64,6 +64,22 @@ module Settings
         end
 
         assert_response :unprocessable_entity
+      end
+
+      test "only owners can issue Finance tokens, and proposals require Finance read" do
+        sign_in_as(users(:one), accounts(:one))
+        assert_no_difference "::Career::McpAccessToken.count" do
+          post PATH, params: { career_mcp_access_token: { name: "Invalid proposal", scopes: [ "finance:reconciliation:propose" ] } }
+        end
+        assert_response :unprocessable_entity
+
+        AccountMembership.create!(account: accounts(:one), user: users(:two), role: "member")
+        sign_in_as(users(:two), accounts(:one))
+        assert_no_difference "::Career::McpAccessToken.count" do
+          post PATH, params: { career_mcp_access_token: { name: "Unauthorized finance", scopes: [ "finance:read" ] } }
+        end
+        assert_response :unprocessable_entity
+        assert_select "input[value='finance:read']", count: 0
       end
 
       test "revokes credentials belonging to the selected household" do

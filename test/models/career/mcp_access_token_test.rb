@@ -50,9 +50,17 @@ class Career::McpAccessTokenTest < ActiveSupport::TestCase
     end
   end
 
+  test "issued permission sets and audiences cannot be changed" do
+    token = issue_token
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { token.update!(scopes: "career:read career:write") }
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { token.update!(audience: OpenGrowthMcp::Configuration.resource) }
+    assert_equal [ "career:read" ], token.reload.scopes
+  end
+
   test "credentials with the retired salary scope can still be revoked" do
     token = issue_token
-    token.update_column(:scopes, "career:read career:application career:salary-floor")
+    Career::McpAccessToken.where(id: token.id).update_all(scopes: "career:read career:application career:salary-floor")
+    token.reload
 
     token.revoke!
 
