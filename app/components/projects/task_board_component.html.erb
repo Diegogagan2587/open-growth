@@ -11,13 +11,13 @@
           <% status_tasks.each do |task| %>
             <article class="cursor-grab rounded-lg border border-border bg-card p-2.5 shadow-sm transition hover:shadow-md active:cursor-grabbing" draggable="true" data-kanban-target="card" data-task-id="<%= task.id %>" data-task-url="<%= helpers.task_task_path(task) %>" data-action="dragstart->kanban#dragStart dragend->kanban#dragEnd">
               <div class="mb-2 flex items-start justify-between gap-2">
-                <%= link_to task.title, task_details_path(task), data: task_link_data, class: "text-sm font-medium leading-snug text-foreground hover:text-primary hover:underline" %>
+                <%= link_to task.title, helpers.task_task_path(task), data: { turbo_frame: "task_detail_panel" }, class: "text-sm font-medium leading-snug text-foreground hover:text-primary hover:underline" %>
                 <span class="shrink-0 text-[10px] font-mono text-muted-foreground"><%= task.task_number %></span>
               </div>
               <% if task.description.present? %><p class="mb-2 text-xs leading-snug text-muted-foreground"><%= truncate(task.description, length: 65) %></p><% end %>
               <div class="flex flex-wrap items-center gap-1.5">
                 <%= render StatusBadgeComponent.new(status: task.priority, type: :priority) %>
-                <% unless @project %>
+                <% if @show_project_label %>
                   <span class="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground"><%= task.project_name %></span>
                 <% end %>
               </div>
