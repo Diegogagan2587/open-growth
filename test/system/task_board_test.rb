@@ -78,6 +78,26 @@ class TaskBoardTest < ApplicationSystemTestCase
     assert_selector "[data-kanban-cards] [data-task-id='#{task.id}']:first-child"
   end
 
+  test "the project board can drag a task into an empty column on mobile" do
+    user = users(:one)
+    account = user.accounts.first
+    project = Projects::Project.create!(account: account, user: user, name: "Mobile board", status: "active", priority: "medium")
+    task = project.tasks.create!(account: account, user: user, title: "Move this project task", status: "blocked", priority: "medium")
+    unassigned_task = Projects::Task.create!(account: account, user: user, title: "Not on this project", status: "blocked", priority: "medium")
+
+    sign_in_on_mobile(user)
+    visit project_path(project)
+
+    assert_link task.title, href: project_task_path(project, task)
+    assert_no_selector "[data-task-id='#{unassigned_task.id}']"
+    page.execute_script("arguments[0].scrollIntoView({ block: 'start' })", find("[data-controller='kanban']"))
+
+    column = "[data-kanban-target='column'][data-status='backlog']"
+    drag_task_to(task, column, edge: :right)
+    assert_selector "#{column} [data-task-id='#{task.id}']"
+    Selenium::WebDriver::Wait.new(timeout: 3).until { task.reload.status == "backlog" }
+  end
+
   private
 
   def sign_in_on_mobile(user)
