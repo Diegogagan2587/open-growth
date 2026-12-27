@@ -70,6 +70,56 @@ class SavedLinksTest < ActionDispatch::IntegrationTest
     assert_select "main h3", text: "Project reference"
   end
 
+  test "attaching an existing link returns to the standalone document" do
+    doc = Projects::Doc.create!(account: @account, title: "Standalone reference", doc_type: "note")
+    link = Projects::Link.create!(account: @account, title: "Existing reference", url: "https://example.com/reference", link_type: "reference")
+
+    assert_no_difference("Projects::Link.count") do
+      post doc_doc_links_path(doc), params: { link_id: link.id }
+    end
+    assert_redirected_to doc_path(doc)
+    follow_redirect!
+    assert_response :success
+    assert_select "main h3", text: link.title
+  end
+
+  test "removing a link from a standalone document keeps it in Saved Links" do
+    doc = Projects::Doc.create!(account: @account, title: "Standalone reference", doc_type: "note")
+    link = Projects::Link.create!(account: @account, title: "Existing reference", url: "https://example.com/reference", link_type: "reference")
+    doc.links << link
+
+    assert_no_difference("Projects::Link.count") do
+      delete doc_doc_link_path(doc, link)
+    end
+    assert_redirected_to doc_path(doc)
+    follow_redirect!
+    assert_response :success
+    assert_select "main h3", text: link.title, count: 0
+    assert Projects::Link.exists?(link.id)
+  end
+
+  test "attaching and removing links returns to the document view that submitted the form" do
+    project = Projects::Project.create!(account: @account, user: @user, name: "Reference project", status: "active", priority: "medium")
+    doc = project.docs.create!(account: @account, title: "Project reference", doc_type: "note")
+    link = Projects::Link.create!(account: @account, title: "Existing reference", url: "https://example.com/reference", link_type: "reference")
+
+    { doc_path(doc) => {}, project_doc_path(project, doc) => { project_id: project.id } }.each do |document_path, context|
+      attach_path = doc_doc_links_path(doc, **context)
+      remove_path = doc_doc_link_path(doc, link, **context)
+
+      get document_path
+      assert_select "main form[action=?]", attach_path
+      post attach_path, params: { link_id: link.id }
+      assert_redirected_to document_path
+      follow_redirect!
+      assert_select "main form[action=?]", remove_path
+
+      delete remove_path
+      assert_redirected_to document_path
+      assert_not doc.links.exists?(link.id)
+    end
+  end
+
   test "project links keep their project routes" do
     project = Projects::Project.create!(account: @account, user: @user, name: "Kitchen", status: "active", priority: "medium")
     link = Projects::Link.create!(account: @account, title: "Reference", url: "https://example.com", link_type: "reference")
