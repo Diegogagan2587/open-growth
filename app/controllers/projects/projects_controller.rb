@@ -9,7 +9,9 @@ module Projects
     end
 
     def show
-      @tasks = @project.tasks.for_account(Current.account).order(created_at: :desc)
+      tasks = @project.tasks.for_account(Current.account)
+      tasks = tasks.by_roi if params[:sort] == "roi"
+      @tasks = tasks.newest_first
       @board_columns = @project.board_columns.to_a
       @docs = @project.docs
       @links = @project.links

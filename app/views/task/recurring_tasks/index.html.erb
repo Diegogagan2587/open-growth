@@ -18,7 +18,7 @@
       </div>
       <div>
         <label class="mb-1 block text-xs font-medium text-muted-foreground">Sort cards by</label>
-        <%= render Ui::SelectComponent.new(name: "sort", options: [["Urgency", "urgency"], ["Priority", "priority"], ["Due date", "due_date"], ["Newest", "newest"]], selected: @current_sort.to_s, data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
+        <%= render Ui::SelectComponent.new(name: "sort", options: [["Urgency", "urgency"], ["Priority", "priority"], ["Due date", "due_date"], ["Newest", "newest"], [t("tasks.roi.score"), "roi"]], selected: @current_sort.to_s, data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
       </div>
     </div>
   <% end %>

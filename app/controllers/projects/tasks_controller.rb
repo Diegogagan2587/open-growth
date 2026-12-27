@@ -26,7 +26,7 @@ module Projects
         redirect_to project_task_path(@project, @task), notice: t("tasks.flash.created")
       else
         Rails.logger.error("Task validation errors: #{@task.errors.full_messages}")
-        render :new
+        render :new, status: :unprocessable_entity
       end
     end
 
@@ -41,7 +41,7 @@ module Projects
         end
       else
         respond_to do |format|
-          format.html { render :edit }
+          format.html { render :edit, status: :unprocessable_entity }
           format.json { render json: { errors: @task.errors.full_messages }, status: :unprocessable_entity }
         end
       end
@@ -73,7 +73,7 @@ module Projects
     end
 
     def task_params
-      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :owner_id)
+      params.require(:task).permit(:title, :description, :status, :priority, :due_date, :owner_id, :expected_benefit, :estimated_effort)
     end
 
     def set_account_users

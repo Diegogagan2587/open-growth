@@ -17,6 +17,9 @@
               <% if task.description.present? %><p class="mb-2 text-xs leading-snug text-muted-foreground"><%= truncate(task.description, length: 65) %></p><% end %>
               <div class="flex flex-wrap items-center gap-1.5">
                 <%= render StatusBadgeComponent.new(status: task.priority, type: :priority) %>
+                <% if (score = task.roi_score) %>
+                  <%= render Ui::BadgeComponent.new(variant: :outline, label: "#{t("tasks.roi.score")}: #{number_with_precision(score, precision: 2)}") %>
+                <% end %>
                 <% if @show_project_label %>
                   <span class="rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground"><%= task.project_name %></span>
                 <% end %>

@@ -116,6 +116,13 @@
 
     <% if @tasks.any? || @board_columns.any? %>
       <div class="py-4 sm:px-4">
+        <%= form_with url: project_path(@project), method: :get, local: true, class: "mb-3 px-3 sm:max-w-64 sm:px-0" do %>
+          <label for="project-task-sort" class="mb-1 block text-xs font-medium text-muted-foreground"><%= t("tasks.roi.sort_cards") %></label>
+          <%= render Ui::SelectComponent.new(name: "sort", id: "project-task-sort",
+            options: [[t("tasks.roi.newest"), "newest"], [t("tasks.roi.score"), "roi"]], selected: params[:sort] || "newest",
+            data: { controller: "autosubmit", action: "change->autosubmit#submit" }) %>
+        <% end %>
+
         <%= render Projects::TaskBoardComponent.new(tasks: @tasks, board_columns: @board_columns, show_project_label: false) %>
       </div>
     <% else %>
