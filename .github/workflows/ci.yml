@@ -98,7 +98,7 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config xvfb xauth
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config xvfb xauth google-chrome-stable
 
       - name: Checkout code
         uses: actions/checkout@v7
@@ -109,30 +109,20 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
-      - name: Install matching Chrome and ChromeDriver
-        env:
-          CHROME_VERSION: "159.0.8154.112"
-        run: |
-          browser_dir="$RUNNER_TEMP/chrome-for-testing"
-          mkdir -p "$browser_dir"
-          for package in chrome chromedriver; do
-            archive="$package-linux64.zip"
-            url="https://storage.googleapis.com/chrome-for-testing-public/$CHROME_VERSION/linux64/$archive"
-            curl --fail --silent --show-error --location --retry 3 "$url" --output "$browser_dir/$archive"
-            unzip -q "$browser_dir/$archive" -d "$browser_dir"
-          done
-          "$browser_dir/chrome-linux64/chrome" --version
-          "$browser_dir/chromedriver-linux64/chromedriver" --version
-          echo "SYSTEM_TEST_CHROME_BINARY=$browser_dir/chrome-linux64/chrome" >> "$GITHUB_ENV"
-          echo "SE_CHROMEDRIVER=$browser_dir/chromedriver-linux64/chromedriver" >> "$GITHUB_ENV"
-
       - name: Run tests
         env:
           RAILS_ENV: test
           SYSTEM_TEST_HEADED: "1"
+          SYSTEM_TEST_CHROME_BINARY: /usr/bin/google-chrome
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           # REDIS_URL: redis://localhost:6379/0
-        run: xvfb-run -a -s "-screen 0 1600x1600x24" bin/rails db:test:prepare test test:system
+        run: |
+          google-chrome --version
+          export CHROME_LOG_FILE="$RUNNER_TEMP/chrome-test.log"
+          xvfb-run -a -s "-screen 0 1600x1600x24" bin/rails db:test:prepare test test:system || {
+            tail -n 50 "$CHROME_LOG_FILE" 2>/dev/null || true
+            exit 1
+          }
 
       - name: Keep screenshots from failed system tests
         uses: actions/upload-artifact@v7

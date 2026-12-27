@@ -21,6 +21,7 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   browser = ENV["SYSTEM_TEST_HEADED"] == "1" ? :chrome : :headless_chrome
   driven_by :selenium, using: browser, screen_size: [ 1400, 1400 ] do |options|
     options.add_argument("--window-size=1400,1400")
+    options.add_argument("--enable-logging") if ENV["CHROME_LOG_FILE"].present?
     options.binary = ENV["SYSTEM_TEST_CHROME_BINARY"] if ENV["SYSTEM_TEST_CHROME_BINARY"].present?
   end
 
