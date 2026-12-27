@@ -8,7 +8,7 @@ class Projects::TaskBoardComponent < ViewComponent::Base
 
   private
 
-  def task_path(task)
+  def task_details_path(task)
     @project ? helpers.project_task_path(@project, task) : helpers.task_task_path(task)
   end
 

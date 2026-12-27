@@ -98,12 +98,37 @@ class TaskBoardTest < ApplicationSystemTestCase
     Selenium::WebDriver::Wait.new(timeout: 3).until { task.reload.status == "backlog" }
   end
 
+  test "a desktop drag on the project board persists after reloading" do
+    user = users(:one)
+    account = user.accounts.first
+    project = Projects::Project.create!(account: account, user: user, name: "Desktop board", status: "active", priority: "medium")
+    task = project.tasks.create!(account: account, user: user, title: "Move with a mouse", status: "blocked", priority: "medium")
+
+    sign_in(user)
+
+    visit project_path(project)
+    column = "[data-kanban-target='column'][data-status='backlog']"
+    card = find("[data-task-id='#{task.id}']")
+    assert_equal task_task_path(task), card["data-task-url"]
+    destination = find(column)
+    card.drag_to(destination)
+    assert_selector "#{column} [data-task-id='#{task.id}']"
+    Selenium::WebDriver::Wait.new(timeout: 3).until { task.reload.status == "backlog" }
+
+    visit project_path(project)
+    assert_selector "#{column} [data-task-id='#{task.id}']"
+  end
+
   private
 
   def sign_in_on_mobile(user)
     window = page.current_window
     @original_window_size = window.size
     window.resize_to(390, 844)
+    sign_in(user)
+  end
+
+  def sign_in(user)
     visit new_session_path
     fill_in "email_address", with: user.email_address
     fill_in "password", with: "password"
