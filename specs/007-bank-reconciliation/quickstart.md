@@ -1,0 +1,10 @@
+# Verify the Finance connector with synthetic data
+
+1. Deploy through the existing Coolify pipeline after CI passes. Confirm the Finance migration completes and the HTTPS proxy forwards the Authorization header. Set `OPEN_BUDGET_MCP_ORIGIN` to the application's public origin if it differs from the default.
+2. Register a dedicated Doorkeeper client with the exact callback supplied by Cortana or MCP Inspector. Use a confidential registration when the connector requires a client secret, and keep the secret in the connector configuration. Set the application scopes to `finance:read finance:reconciliation:propose`. Use the client on `/mcp/finance` with authorization code and S256 PKCE. Its resource indicator is the full HTTPS Finance endpoint. The public discovery endpoint is `/.well-known/oauth-protected-resource/mcp/finance`.
+3. Connect while signed in as an owner of a synthetic household. Verify that unauthenticated access returns 401, the client can list the six Finance tools, and its credential is rejected by `/mcp/career`.
+4. Submit a fictional MXN draft with one account or card, inclusive dates and a unique idempotency key. Supply only normalized rows. Use a positive decimal string and direction relative to the statement. A card purchase is a debit and a card payment is a credit on the card side. Use an opaque, stable bank reference when available and strip account numbers and other sensitive details before submitting.
+5. Check the review link, compare the before and after values, correct a row, and approve it separately. Verify that the other rows remain pending and the corrected value is what posts. Reimport the same row and verify that a second approval cannot post it again.
+6. For a card payment, submit the outgoing bank side for creation, then link the credit side on the card to the returned entry. Both account filters should return the same entry ID. Verify that a different household cannot view the draft or call its MCP read tool.
+
+Use the Finance connector for former Career transaction reads. Career credentials continue to authorize Career tools on their existing endpoint.

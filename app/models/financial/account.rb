@@ -9,6 +9,9 @@ class Financial::Account < ApplicationRecord
   belongs_to :account, class_name: "::Account"
   has_many :financial_entries, class_name: "Financial::Entry", foreign_key: :financial_account_id,
     dependent: :restrict_with_error, inverse_of: :financial_account
+  has_many :reconciliation_drafts, class_name: "Financial::ReconciliationDraft", foreign_key: :instrument_id,
+    dependent: :restrict_with_error, inverse_of: :instrument
+
   scope :for_account, ->(account) { where(account: account) }
   scope :assets, -> { where(account_group: "asset") }
   scope :liabilities, -> { where(account_group: "liability") }

@@ -5,7 +5,7 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
 
   before_action :verify_consent, only: [ :create, :destroy ]
   before_action :validate_authorization_request
-  helper_method :consent
+  helper_method :consent, :finance_authorization?
 
   private
 
@@ -35,8 +35,19 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
       return render plain: "Profile editing requires profile read access.", status: :bad_request
     end
 
+    finance = Financial::McpConfiguration
+    if finance_authorization?
+      unless current_resource_owner.owner? && scopes.include?(finance::READ) &&
+          (scopes - finance::SCOPES).empty? && application && (application.scopes.to_a - finance::SCOPES).empty? &&
+          application.scopes.include?(finance::READ)
+        return render plain: "Finance requires an owner and a registered Finance client.", status: :forbidden
+      end
+    elsif scopes.intersect?(finance::SCOPES) || application&.scopes&.include?(finance::READ)
+      return render plain: "Finance scopes require the Finance resource.", status: :bad_request
+    end
+
     resource = params[:resource]
-    if resource && resource != Career::McpConfiguration.resource
+    if resource && resource != pre_auth_params[:audience]
       return render plain: "Invalid OAuth resource.", status: :bad_request
     end
 
@@ -51,7 +62,13 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
 
   def pre_auth_params
     fields = @consent_params ? ActionController::Parameters.new(@consent_params).permit(*pre_auth_param_fields) : super
-    fields.merge(audience: Career::McpConfiguration.resource)
+    resource = @consent_params ? @consent_params.fetch("audience") : params[:resource]
+    audience = resource == Financial::McpConfiguration.resource ? resource : Career::McpConfiguration.resource
+    fields.merge(audience: audience)
+  end
+
+  def finance_authorization?
+    pre_auth_params[:audience] == Financial::McpConfiguration.resource
   end
 
   def consent_verifier

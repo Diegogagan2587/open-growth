@@ -20,6 +20,7 @@ class AppSidebarComponent < ViewComponent::Base
       },
       review_and_setup: {
         reports: [ :reports_path, "reports" ],
+        reconciliation: [ :finance_reconciliations_path, "finance/reconciliations", "finance/reconciliations/rows" ],
         categories: [ :finance_categories_path, "financial/categories" ],
         expense_templates: [ :expense_templates_path, "expense_templates" ]
       }
@@ -74,6 +75,7 @@ class AppSidebarComponent < ViewComponent::Base
     liabilities: "M3 6h18v12H3zM3 10h18m-14 4h4",
     loans: "M3 11h18M3 16h18M12 3v18m-3-3 3 3 3-3",
     reports: "M5 19V9m7 10V5m7 14v-7M3 21h18",
+    reconciliation: "M7 3h10l3 3v15H4V3h3m1 9 3 3 5-5",
     categories: "M3 4h8l10 10-7 7L3 10zM7 8h.01",
     expense_templates: "M8 3h8l4 4v14H8zM4 7v14m7-10h6m-6 4h6",
     tasks: "M4 6l2 2 3-4m3 2h8M4 13l2 2 3-4m3 2h8m-8 7h8",

@@ -8,6 +8,9 @@ Rails.application.routes.draw do
   get "/.well-known/oauth-protected-resource", to: "career/oauth_metadata#resource"
   resource :mcp, path: "mcp/career", controller: "career/mcp", as: :mcp_career, only: [ :show, :create, :destroy ]
 
+  get "/.well-known/oauth-protected-resource/mcp/finance", to: "career/oauth_metadata#finance_resource"
+  resource :mcp, path: "mcp/finance", controller: "financial/mcp", as: :mcp_finance, only: %i[show create destroy]
+
   resource :session
   resource :registration, only: [ :new, :create ]
   resource :settings, only: [ :edit, :update ]
@@ -59,6 +62,14 @@ Rails.application.routes.draw do
 
   namespace :finance do
     root to: "finance#index"
+    resources :reconciliations, only: %i[index show] do
+      scope module: :reconciliations do
+        resources :rows, only: %i[edit update] do
+          resource :approval, only: :create
+          resource :rejection, only: :create
+        end
+      end
+    end
     resources :pending_expectations, only: :index
     resources :planned_transaction_templates, except: :show, controller: "/financial/planned_transaction_templates"
     resources :plans, controller: "/financial/plans" do
