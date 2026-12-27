@@ -1,8 +1,9 @@
-<% connection_title = finance_authorization? ? "Connect Finance" : "Connect your career tracker" %>
+<% resource_name = open_growth_authorization? ? "Open Growth" : (finance_authorization? ? "Finance" : "the career tracker") %>
+<% connection_title = "Connect #{resource_name}" %>
 <%= content_for :title, connection_title %>
 <section class="mx-auto max-w-lg space-y-5 p-6">
   <h1 class="text-2xl font-bold text-foreground"><%= connection_title %></h1>
-  <p>Allow <strong><%= @pre_auth.client.name %></strong> to access <%= finance_authorization? ? "Finance" : "the career tracker" %> for <strong><%= Current.account.name %></strong>?</p>
+  <p>Allow <strong><%= @pre_auth.client.name %></strong> to access <%= resource_name %> for <strong><%= Current.account.name %></strong>?</p>
   <ul class="list-disc space-y-1 pl-6">
     <% if @pre_auth.scopes.include?("finance:read") %>
       <li>Read household accounts, categories and posted transactions.</li>

@@ -5,7 +5,7 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
 
   before_action :verify_consent, only: [ :create, :destroy ]
   before_action :validate_authorization_request
-  helper_method :consent, :finance_authorization?
+  helper_method :consent, :finance_authorization?, :open_growth_authorization?
 
   private
 
@@ -36,7 +36,12 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
     end
 
     finance = Financial::McpConfiguration
-    if finance_authorization?
+    if open_growth_authorization?
+      error = OpenGrowthMcp::Configuration.scope_error(scopes, membership: current_resource_owner)
+      if error || !application || (scopes - application.scopes.to_a).any?
+        return render plain: "These permissions are not available for this client and household.", status: :forbidden
+      end
+    elsif finance_authorization?
       unless current_resource_owner.owner? && scopes.include?(finance::READ) &&
           (scopes - finance::SCOPES).empty? && application && (application.scopes.to_a - finance::SCOPES).empty? &&
           application.scopes.include?(finance::READ)
@@ -63,12 +68,17 @@ class Career::OauthAuthorizationsController < Doorkeeper::AuthorizationsControll
   def pre_auth_params
     fields = @consent_params ? ActionController::Parameters.new(@consent_params).permit(*pre_auth_param_fields) : super
     resource = @consent_params ? @consent_params.fetch("audience") : params[:resource]
-    audience = resource == Financial::McpConfiguration.resource ? resource : Career::McpConfiguration.resource
+    resources = [ OpenGrowthMcp::Configuration.resource, Financial::McpConfiguration.resource ]
+    audience = resources.include?(resource) ? resource : Career::McpConfiguration.resource
     fields.merge(audience: audience)
   end
 
   def finance_authorization?
     pre_auth_params[:audience] == Financial::McpConfiguration.resource
+  end
+
+  def open_growth_authorization?
+    pre_auth_params[:audience] == OpenGrowthMcp::Configuration.resource
   end
 
   def consent_verifier

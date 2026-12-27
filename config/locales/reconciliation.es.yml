@@ -6,6 +6,9 @@ es:
     original: "Transcripción original"
     before: "Antes"
     after: "Después"
+    diff:
+      removed: "Valor anterior"
+      added: "Valor nuevo"
     candidates: "Movimientos que podrían coincidir"
     confirm_mxn: "Confirmé que el estado de cuenta está en MXN."
     confirm_distinct: "Confirmé que es un movimiento distinto."
