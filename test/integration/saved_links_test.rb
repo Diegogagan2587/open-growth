@@ -36,6 +36,40 @@ class SavedLinksTest < ActionDispatch::IntegrationTest
     assert_redirected_to link_path(link)
   end
 
+  test "creating a link from a standalone document returns to that document" do
+    doc = Projects::Doc.create!(account: @account, title: "Reference notes", doc_type: "note")
+    get doc_path(doc)
+    assert_select "a[href=?]", new_link_path(return_to_doc_id: doc.id)
+
+    get new_link_path(return_to_doc_id: doc.id)
+    assert_select "input[name='link[return_to_doc_id]'][value=?]", doc.id.to_s
+
+    assert_difference("Projects::Link.count") do
+      post links_path, params: { link: {
+        title: "Document reference", url: "https://example.com/reference", link_type: "reference", return_to_doc_id: doc.id
+      } }
+    end
+    assert_redirected_to doc_path(doc)
+    follow_redirect!
+    assert_response :success
+    assert_select "main h3", text: "Document reference"
+  end
+
+  test "creating a link from a project document returns to that project document" do
+    project = Projects::Project.create!(account: @account, user: @user, name: "Project reference", status: "active", priority: "medium")
+    doc = project.docs.create!(account: @account, title: "Project notes", doc_type: "note")
+
+    post links_path, params: { link: {
+      title: "Project reference", url: "https://example.com/project", link_type: "reference",
+      return_to_doc_id: doc.id, return_to_project_id: project.id
+    } }
+
+    assert_redirected_to project_doc_path(project, doc)
+    follow_redirect!
+    assert_response :success
+    assert_select "main h3", text: "Project reference"
+  end
+
   test "project links keep their project routes" do
     project = Projects::Project.create!(account: @account, user: @user, name: "Kitchen", status: "active", priority: "medium")
     link = Projects::Link.create!(account: @account, title: "Reference", url: "https://example.com", link_type: "reference")
