@@ -1,0 +1,11 @@
+en:
+  projects:
+    document_links:
+      title: "Link existing document"
+      new_document: "New Document"
+      document: "Document"
+      submit: "Link document"
+      help: "Choose a document from your library. Linking it does not make a copy."
+      empty: "There are no unlinked documents in this account."
+      unavailable: "That document is not available to link."
+      linked: "Document linked to this project."
