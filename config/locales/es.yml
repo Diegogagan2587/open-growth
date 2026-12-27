@@ -145,6 +145,7 @@ es:
     planning: "Planificación"
     plans: "Planes"
     planned_transactions: "Transacciones planificadas"
+    reconciliation: "Conciliación"
     pending_expectations: "Expectativas pendientes"
     budget_periods: "Períodos presupuestarios"
     money: "Movimientos y saldos"

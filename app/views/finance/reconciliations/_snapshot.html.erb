@@ -1,0 +1,15 @@
+<div>
+  <h3 class="font-medium"><%= title %></h3>
+  <% if snapshot %>
+    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 break-words text-sm">
+      <% %w[entry_date description amount entry_type source_id destination_id category_id].each do |field| %>
+        <% value = snapshot[field] %>
+        <% label = field == "category_id" ? category_names[value] : account_names[value] %>
+        <dt class="text-muted-foreground"><%= t("reconciliation.fields.#{field}") %></dt>
+        <dd><%= field.end_with?("_id") && label ? "#{label} (##{value})" : value.presence || "—" %></dd>
+      <% end %>
+    </dl>
+  <% else %>
+    <p class="mt-2 text-sm text-muted-foreground">—</p>
+  <% end %>
+</div>
