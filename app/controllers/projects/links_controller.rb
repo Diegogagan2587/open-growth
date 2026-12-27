@@ -17,14 +17,11 @@ module Projects
 
     def new
       @link = Link.new
-      @return_to_doc_id = params[:return_to_doc_id]
-      @return_to_project_id = params[:return_to_project_id]
+      set_document_return(params)
     end
 
     def create
-      # Extract return_to parameters before creating the link
-      return_to_doc_id = params[:link]&.delete(:return_to_doc_id)
-      return_to_project_id = params[:link]&.delete(:return_to_project_id)
+      set_document_return(params.require(:link))
 
       @link = Link.new(link_params)
       @link.account = Current.account
@@ -35,11 +32,9 @@ module Projects
           @project.links << @link unless @project.links.include?(@link)
         end
 
-        # Associate with doc if return params provided
-        if return_to_doc_id.present?
-          doc = Doc.for_account(Current.account).find(return_to_doc_id)
-          doc.links << @link unless doc.links.include?(@link)
-          redirect_to project_doc_path(return_to_project_id, doc), notice: t("links.flash.created")
+        if @return_to_doc
+          @return_to_doc.links << @link
+          redirect_to @return_to_doc_path, notice: t("links.flash.created"), status: :see_other
         elsif @project
           redirect_to project_link_path(@project, @link), notice: t("links.flash.created")
         else
@@ -111,6 +106,16 @@ module Projects
           redirect_to links_path
         end
       end
+    end
+
+    def set_document_return(return_params)
+      return if return_params[:return_to_doc_id].blank?
+
+      @return_to_doc = Doc.for_account(Current.account).find(return_params[:return_to_doc_id])
+      if return_params[:return_to_project_id].present?
+        @return_to_project = @return_to_doc.projects.for_account(Current.account).find_by(id: return_params[:return_to_project_id])
+      end
+      @return_to_doc_path = @return_to_project ? project_doc_path(@return_to_project, @return_to_doc) : doc_path(@return_to_doc)
     end
 
     def link_params
