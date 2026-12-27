@@ -15,6 +15,6 @@
         <%= form.number_field :position, id: "#{field_id}_position", required: true, min: 1, class: "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" %>
       </div>
     <% end %>
-    <%= render Ui::ButtonComponent.new(type: "submit", label: t(column.persisted? ? "shared.save" : "projects.board_columns.add")) %>
+    <%= render Ui::ButtonComponent.new(type: "submit", label: t(column.persisted? ? "projects.board_columns.save" : "projects.board_columns.add")) %>
   </div>
 <% end %>

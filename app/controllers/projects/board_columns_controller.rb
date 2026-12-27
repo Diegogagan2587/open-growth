@@ -33,8 +33,10 @@ class Projects::BoardColumnsController < ApplicationController
     if column.destroy
       redirect_to project_board_columns_path(@project), notice: t("projects.board_columns.removed"), status: :see_other
     else
-      redirect_to project_board_columns_path(@project), alert: column.errors.full_messages.to_sentence, status: :see_other
+      redirect_to project_board_columns_path(@project), alert: t("projects.board_columns.occupied"), status: :see_other
     end
+  rescue ActiveRecord::InvalidForeignKey
+    redirect_to project_board_columns_path(@project), alert: t("projects.board_columns.occupied"), status: :see_other
   end
 
   private

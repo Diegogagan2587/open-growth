@@ -114,9 +114,9 @@
       </div>
     </div>
 
-    <% if @tasks.any? %>
+    <% if @tasks.any? || @board_columns.any? %>
       <div class="py-4 sm:px-4">
-        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, show_project_label: false) %>
+        <%= render Projects::TaskBoardComponent.new(tasks: @tasks, board_columns: @board_columns, show_project_label: false) %>
       </div>
     <% else %>
       <div class="p-6 text-center text-muted-foreground">

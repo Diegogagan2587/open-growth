@@ -5,6 +5,7 @@ class Projects::BoardColumn < ApplicationRecord
 
   belongs_to :project, inverse_of: :board_columns
   belongs_to :account
+  has_many :tasks, inverse_of: :board_column, dependent: :restrict_with_error
 
   normalizes :name, with: ->(name) { name.strip }
 

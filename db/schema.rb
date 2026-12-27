@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_051228) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_051405) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -991,8 +991,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_051228) do
     t.string "taskable_type"
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.bigint "board_column_id"
     t.index ["account_id", "task_number"], name: "index_tasks_on_account_id_and_task_number", unique: true
     t.index ["account_id"], name: "index_tasks_on_account_id"
+    t.index ["board_column_id"], name: "index_tasks_on_board_column_id"
     t.index ["metadata"], name: "index_tasks_on_metadata", using: :gin
     t.index ["priority"], name: "index_tasks_on_priority"
     t.index ["project_id", "task_number"], name: "index_tasks_on_project_id_and_task_number", unique: true
@@ -1157,6 +1159,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_051228) do
   add_foreign_key "task_comments", "tasks"
   add_foreign_key "task_comments", "users"
   add_foreign_key "tasks", "accounts"
+  add_foreign_key "tasks", "project_board_columns", column: "board_column_id"
   add_foreign_key "tasks", "projects"
   add_foreign_key "tasks", "users", column: "owner_id"
 end

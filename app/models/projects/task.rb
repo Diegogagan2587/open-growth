@@ -4,6 +4,7 @@ module Projects
     PRIORITIES = %w[low medium high].freeze
 
     belongs_to :project, optional: true
+    belongs_to :board_column, optional: true, inverse_of: :tasks
     belongs_to :taskable, polymorphic: true, optional: true
     belongs_to :account
     belongs_to :user, foreign_key: :owner_id
@@ -16,12 +17,14 @@ module Projects
     has_many :project_links, through: :project
     has_many :project_meetings, through: :project
 
+    before_validation :clear_previous_board_column, if: :will_save_change_to_project_id?
     before_create :set_account_and_task_number
 
     validates :title, presence: true
     validates :task_number, uniqueness: { scope: :account_id, allow_nil: true }
     validates :status, inclusion: { in: STATUSES }
     validates :priority, inclusion: { in: PRIORITIES }
+    validate :board_column_matches_project
     validate :owner_belongs_to_account, if: -> { new_record? || will_save_change_to_owner_id? || will_save_change_to_account_id? }
     scope :for_account, ->(account) { where(account_id: account.id) }
     scope :owned_by, ->(user) { where(owner_id: user.id) }
@@ -87,6 +90,17 @@ module Projects
     end
 
     private
+
+    def clear_previous_board_column
+      self.board_column_id = nil unless will_save_change_to_board_column_id?
+    end
+
+    def board_column_matches_project
+      return if board_column_id.blank?
+      return if Projects::BoardColumn.exists?(id: board_column_id, project_id: project_id, account_id: account_id)
+
+      errors.add(:board_column, :invalid)
+    end
 
     def owner_belongs_to_account
       return if account.nil? || owner_id.nil?

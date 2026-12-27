@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["column", "card", "count"]
+  static values = { customColumns: Boolean }
 
   connect() {
     this.draggedCard = null
@@ -147,14 +148,14 @@ export default class extends Controller {
   drop(event) {
     event.preventDefault()
     const column = event.currentTarget
-    const status = column.dataset.status
-    if (!this.draggedCard || !status) return
+    const columnKey = column.dataset.columnKey
+    if (!this.draggedCard || !columnKey) return
 
     const cardsContainer = column.querySelector("[data-kanban-cards]")
     const previousContainer = this.draggedCard.parentElement
     if (!cardsContainer) return
 
-    const previousStatus = previousContainer.closest("[data-kanban-target='column']")?.dataset.status
+    const previousKey = previousContainer.closest("[data-kanban-target='column']")?.dataset.columnKey
     const originalContainer = this.originalContainer
     const originalNextSibling = this.originalNextSibling
     if (this.placeholder?.parentElement === cardsContainer) cardsContainer.insertBefore(this.draggedCard, this.placeholder)
@@ -163,25 +164,29 @@ export default class extends Controller {
     this.placeholder = null
 
     this.updateCounts()
-    if (previousStatus !== status) {
+    if (previousKey !== columnKey) {
       this.droppedColumn = column
-      this.persistStatus(this.draggedCard, status, originalContainer, originalNextSibling)
+      this.persistMove(this.draggedCard, columnKey, originalContainer, originalNextSibling)
     }
   }
 
   updateCounts() {
     this.columnTargets.forEach((column) => {
-      const status = column.dataset.status
-      const countTarget = this.countTargets.find((el) => el.dataset.status === status)
+      const columnKey = column.dataset.columnKey
+      const countTarget = this.countTargets.find((el) => el.dataset.columnKey === columnKey)
       if (!countTarget) return
       const cards = column.querySelectorAll('[data-kanban-target="card"]')
       countTarget.textContent = cards.length
     })
   }
 
-  async persistStatus(card, status, previousContainer, nextSibling) {
+  async persistMove(card, columnKey, previousContainer, nextSibling) {
     const url = card.dataset.taskUrl
     if (!url) return
+
+    const task = this.customColumnsValue
+      ? { board_column_id: columnKey === "unassigned" ? null : columnKey }
+      : { status: columnKey }
 
     try {
       const response = await fetch(url, {
@@ -191,9 +196,9 @@ export default class extends Controller {
           "Accept": "application/json",
           "X-CSRF-Token": this.csrfToken()
         },
-        body: JSON.stringify({ task: { status } })
+        body: JSON.stringify({ task })
       })
-      if (!response.ok) throw new Error("Task status update failed")
+      if (!response.ok) throw new Error("Task move failed")
     } catch {
       previousContainer.insertBefore(card, nextSibling)
       this.updateCounts()
