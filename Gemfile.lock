@@ -107,7 +107,7 @@ GEM
     debug (1.13.3)
       irb (~> 1.17)
       reline (>= 0.3.8)
-    doorkeeper (5.9.10)
+    doorkeeper (6.0.0)
       railties (>= 5)
     dotenv (3.2.0)
     drb (2.3.2)
@@ -296,7 +296,7 @@ GEM
       zeitwerk (~> 2.6)
     rainbow (3.1.1)
     rake (13.4.2)
-    rbs (4.4.0)
+    rbs (4.4.1)
       logger
       prism (>= 1.6.0)
       tsort
@@ -436,7 +436,7 @@ DEPENDENCIES
   bullet
   capybara
   debug
-  doorkeeper (~> 5.9.10)
+  doorkeeper (~> 6.0.0)
   importmap-rails
   jbuilder
   kamal
