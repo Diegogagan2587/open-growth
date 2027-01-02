@@ -1,5 +1,5 @@
 <turbo-frame id="planned-transactions">
-<section aria-labelledby="planned-transactions-title" class="space-y-4" data-controller="planned-transaction-order">
+<section aria-labelledby="planned-transactions-title" class="min-w-0 space-y-4" data-controller="planned-transaction-order">
   <% if request.headers["Turbo-Frame"] == "planned-transactions" %>
     <%= render "shared/flash" %>
   <% end %>
@@ -26,19 +26,19 @@
     </div>
   </div>
 
-  <div class="overflow-x-auto rounded-xl border border-border bg-card">
-    <table class="w-full text-left text-sm">
-      <thead class="border-b border-border bg-muted/30 text-muted-foreground">
+  <div class="min-w-0 lg:overflow-x-auto lg:rounded-xl lg:border lg:border-border lg:bg-card">
+    <table class="block w-full text-left text-sm lg:table">
+      <thead class="sr-only border-b border-border bg-muted/30 text-muted-foreground lg:not-sr-only lg:table-header-group">
         <tr><th class="p-3">Priority</th><th class="p-3">Transaction</th><th class="p-3">Planned</th><th class="p-3">Balance</th><th class="p-3">Status</th><th class="p-3">Actions</th></tr>
       </thead>
-      <tbody class="divide-y divide-border">
+      <tbody class="grid grid-cols-1 gap-3 lg:table-row-group lg:divide-y lg:divide-border">
         <% projection_rows = projection.rows.index_by { |row| row.transaction.id } %>
         <% planned_transactions.each do |transaction| %>
-          <tr class="align-top <%= 'bg-destructive/5' if projection_rows[transaction.id]&.balance&.negative? %>" draggable="true" data-planned-transaction-order-target="row" data-transaction-id="<%= transaction.id %>" data-action="dragstart->planned-transaction-order#dragStart dragover->planned-transaction-order#dragOver drop->planned-transaction-order#drop dragend->planned-transaction-order#dragEnd">
-            <td class="p-3 text-center">
-              <span class="block font-medium"><%= transaction.position %></span>
+          <tr class="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-border p-4 align-top [overflow-wrap:anywhere] lg:table-row lg:rounded-none lg:border-0 lg:p-0 <%= projection_rows[transaction.id]&.balance&.negative? ? 'bg-destructive/5' : 'bg-card lg:bg-transparent' %>" draggable="true" data-planned-transaction-order-target="row" data-transaction-id="<%= transaction.id %>" data-action="dragstart->planned-transaction-order#dragStart dragover->planned-transaction-order#dragOver drop->planned-transaction-order#drop dragend->planned-transaction-order#dragEnd">
+            <td class="order-4 col-span-2 flex min-w-0 items-center justify-between gap-2 border-t border-border pt-3 lg:table-cell lg:border-0 lg:p-3 lg:text-center">
+              <span class="block font-medium"><span class="text-xs text-muted-foreground lg:sr-only">Priority </span><%= transaction.position %></span>
               <% unless plan.lifecycle_status.in?(%w[closed cancelled]) %>
-                <span class="mx-auto mt-2 flex w-fit flex-col gap-1">
+                <span class="flex w-fit gap-1 lg:mx-auto lg:mt-2 lg:flex-col">
                   <%= render Ui::ButtonComponent.new(aria_label: "Move #{transaction.description} up", variant: :outline, size: :icon, data: { action: "planned-transaction-order#moveUp" }) do %>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
                   <% end %>
@@ -48,21 +48,22 @@
                 </span>
               <% end %>
             </td>
-            <td class="p-3">
-              <p class="font-medium"><%= transaction.description %></p>
+            <td class="order-first col-span-2 min-w-0 lg:table-cell lg:p-3">
+              <p class="text-base font-medium lg:text-sm"><%= transaction.description %></p>
               <p class="text-xs text-muted-foreground"><%= transaction.kind.humanize %> · <%= transaction.importance.humanize %></p>
               <p class="mt-1 text-xs <%= transaction.route_complete? ? 'text-muted-foreground' : 'text-danger' %>"><%= transaction.route_description %></p>
               <% if transaction.notes.present? %><p class="mt-1 text-xs"><%= transaction.notes %></p><% end %>
             </td>
-            <td class="p-3">
-              <%= number_to_currency(transaction.amount) %>
+            <td class="order-1 min-w-0 lg:table-cell lg:p-3">
+              <p class="text-xs text-muted-foreground lg:sr-only">Planned</p>
+              <p class="text-lg font-semibold tabular-nums lg:text-sm lg:font-normal"><%= number_to_currency(transaction.amount) %></p>
               <% planned_date = transaction.due_date || transaction.planned_for %>
               <p class="text-xs text-muted-foreground"><%= planned_date ? "Due #{l(planned_date)}" : "Unscheduled" %></p>
               <% if transaction.actual_payment_date %>
                 <p class="mt-1 text-xs">Paid <%= l(transaction.actual_payment_date) %></p>
               <% end %>
             </td>
-            <td class="p-3">
+            <td class="order-2 min-w-0 lg:table-cell lg:p-3">
               <div class="space-y-1 leading-tight">
                 <div>
                   <p class="text-xs text-muted-foreground">Consumed</p>
@@ -74,7 +75,7 @@
                 </div>
               </div>
             </td>
-            <td class="p-3 space-y-1">
+            <td class="order-3 col-span-2 flex min-w-0 flex-wrap items-center gap-1 lg:table-cell lg:space-y-1 lg:p-3">
               <%= render Ui::BadgeComponent.new(label: transaction.execution_status.humanize, variant: transaction.execution_status == "applied" ? :secondary : :outline) %>
               <% if transaction.payment_timing %>
                 <%= render Ui::BadgeComponent.new(label: transaction.payment_timing.to_s.humanize, variant: :outline) %>
@@ -83,7 +84,7 @@
                 <%= render Ui::BadgeComponent.new(label: "Funds reserved", variant: :outline) %>
               <% end %>
             </td>
-            <td class="min-w-72 space-y-2 p-3">
+            <td class="order-last col-span-2 min-w-0 space-y-2 border-t border-border pt-3 lg:table-cell lg:min-w-72 lg:border-0 lg:p-3">
               <% if transaction.execution_status == "pending" %>
                 <%= render Financial::InstallmentPaymentFormComponent.new(transaction: transaction) %>
                 <%= form_with url: move_finance_planned_transaction_path(transaction), method: :patch, class: "flex items-end gap-2" do %>
