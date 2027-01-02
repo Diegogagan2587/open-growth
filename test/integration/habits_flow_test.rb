@@ -26,6 +26,50 @@ class HabitsFlowTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{habit_path(habit)}']", text: "Make the bed", count: 0
   end
 
+  test "editing a habit preserves historic schedules and skill assignments" do
+    today = Time.find_zone!(@user.time_zone).today
+    started_on = today - 7.days
+    original_skill = Habit::Skill.create!(account: @account, user: @user, name: "Focus")
+    new_skill = Habit::Skill.create!(account: @account, user: @user, name: "Discipline")
+    habit = Habit.create!(account: @account, user: @user, name: "Read", starts_on: started_on)
+    habit.schedule_versions.create!(effective_on: started_on, weekdays: [ 0, 2 ])
+    habit.skill_assignments.create!(effective_on: started_on, skill: original_skill)
+
+    patch habit_path(habit), params: { habit: { name: "Read daily", weekdays: [ "1", "3" ], habit_skill_id: new_skill.id } }
+    assert_redirected_to habit_path(habit)
+    assert_equal "Read daily", habit.reload.name
+    assert_equal [ 0, 2 ], habit.schedule_on(started_on).weekdays
+    assert_equal original_skill, habit.skill_on(started_on)
+    assert_equal [ 1, 3 ], habit.schedule_on(today).weekdays
+    assert_equal new_skill, habit.skill_on(today)
+
+    assert_no_difference [ "Habit::ScheduleVersion.count", "Habit::SkillAssignment.count" ] do
+      patch habit_path(habit), params: { habit: { name: "Read daily", weekdays: [ "1", "3" ], habit_skill_id: new_skill.id } }
+      assert_redirected_to habit_path(habit)
+    end
+
+    assert_no_difference "Habit::SkillAssignment.count" do
+      patch habit_path(habit), params: { habit: { name: "Read daily", weekdays: [ "1", "3" ], habit_skill_id: "" } }
+      assert_redirected_to habit_path(habit)
+    end
+    assert_nil habit.reload.skill_on(today)
+    assert_equal original_skill, habit.skill_on(started_on)
+  end
+
+  test "invalid schedule revisions preserve the habit and its previous schedule" do
+    today = Time.find_zone!(@user.time_zone).today
+    started_on = today - 7.days
+    habit = Habit.create!(account: @account, user: @user, name: "Read", starts_on: started_on)
+    habit.schedule_versions.create!(effective_on: started_on, weekdays: [ 0, 2 ])
+
+    assert_no_difference "Habit::ScheduleVersion.count" do
+      patch habit_path(habit), params: { habit: { name: "Changed name", weekdays: [ "7" ] } }
+      assert_response :unprocessable_entity
+    end
+    assert_equal "Read", habit.reload.name
+    assert_equal [ 0, 2 ], habit.schedule_on(today).weekdays
+  end
+
   test "another member cannot view a personal habit" do
     habit = Habit.create!(account: @account, user: @user, name: "Private", starts_on: Date.current)
     another = users(:two)

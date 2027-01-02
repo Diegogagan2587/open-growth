@@ -45,15 +45,12 @@ class HabitsController < ApplicationController
   end
 
   def update
-    @habit.transaction do
-      @habit.update!(habit_params.except(:weekdays, :habit_skill_id, :starts_on))
-      if weekdays != @habit.schedule_on(habit_today)&.weekdays
-        @habit.schedule_versions.find_or_initialize_by(effective_on: habit_today).update!(weekdays: weekdays)
-      end
-      if selected_skill&.id != @habit.skill_on(habit_today)&.id
-        @habit.skill_assignments.find_or_initialize_by(effective_on: habit_today).update!(skill: selected_skill)
-      end
-    end
+    @habit.revise!(
+      attributes: habit_params.except(:weekdays, :habit_skill_id, :starts_on),
+      effective_on: habit_today,
+      weekdays: weekdays,
+      skill: selected_skill
+    )
     redirect_to @habit, notice: t("habits.saved")
   rescue ActiveRecord::RecordInvalid => error
     @habit.errors.add(:base, error.record.errors.full_messages.to_sentence) unless error.record == @habit
