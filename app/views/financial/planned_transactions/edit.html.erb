@@ -29,6 +29,12 @@
             <span>Description</span>
             <%= render Ui::InputComponent.new(name: "planned_transaction[description]", value: transaction.description, required: true) %>
           </label>
+          <% unless routed_movement %>
+            <label class="space-y-1 text-sm">
+              <span>Category</span>
+              <%= render Ui::SelectComponent.new(name: "planned_transaction[category_id]", options: @categories.map { |category| [ category.selection_label, category.id ] }, selected: transaction.category_id, include_blank: "Select category", required: true) %>
+            </label>
+          <% end %>
         <% end %>
         <label class="space-y-1 text-sm <%= 'sm:col-span-2' if applied && !routed_movement %>">
           <span>Source account</span>
