@@ -5,18 +5,18 @@ class AppSidebarComponent < ViewComponent::Base
     dashboard: { nil => { dashboard: [ :root_path, "dashboard" ] } },
     finance: {
       nil => { overview: [ :finance_path, "finance", "finance/finance" ] },
+      money: {
+        expenses: [ :finance_entries_path, "financial/entries" ],
+        financial_accounts: [ :finance_financial_accounts_path, "financial/accounts" ],
+        liabilities: [ :finance_financial_liabilities_path, "financial/liabilities" ],
+        loans: [ :finance_loans_path, "financial/loans" ]
+      },
       planning: {
         plans: [ :finance_plans_path, "financial/plans", "income_events", "planned_expenses", "financial/direct_expenses" ],
         planned_transactions: [ :finance_planned_transactions_path, "financial/planned_transactions" ],
         pending_expectations: [ :finance_pending_expectations_path, "finance/pending_expectations" ],
         budget_periods: [ :budget_periods_path, "financial/budget_periods", "financial/budget_line_items" ],
         category_budget: [ :finance_category_budgets_path, "financial/category_budgets" ]
-      },
-      money: {
-        expenses: [ :finance_entries_path, "financial/entries" ],
-        financial_accounts: [ :finance_financial_accounts_path, "financial/accounts" ],
-        liabilities: [ :finance_financial_liabilities_path, "financial/liabilities" ],
-        loans: [ :finance_loans_path, "financial/loans" ]
       },
       review_and_setup: {
         reports: [ :reports_path, "reports" ],

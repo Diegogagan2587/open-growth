@@ -29,11 +29,16 @@ class SidebarLayoutRenderTest < ActionDispatch::IntegrationTest
     assert_select "div[data-controller='sidebar']", count: 1
     assert_select "aside[data-slot='sidebar']", count: 1
     assert_select "div[data-sidebar-target='panel']", count: 1
-    assert_select "aside nav" do
-      assert_select "button", text: I18n.t("nav.all_areas"), count: 1
-      assert_select "a[href=?][aria-current=page]", finance_path, count: 1
-      [ finance_plans_path, finance_entries_path, reports_path, finance_category_budgets_path ].each do |path|
-        assert_select "[data-sidebar-menu]:not([hidden]) a[href=?]", path, count: 1
+    [ "aside nav", "[data-slot='sidebar-mobile'] nav" ].each do |menu|
+      assert_select menu do
+        assert_select "button", text: I18n.t("nav.all_areas"), count: 1
+        assert_select "a[href=?][aria-current=page]", finance_path, count: 1
+        assert_select "[data-sidebar-menu=context] h3" do |headings|
+          assert_equal %w[finance money planning review_and_setup].map { |key| I18n.t("nav.#{key}") }, headings.map { |heading| heading.text.strip }
+        end
+        [ finance_plans_path, finance_entries_path, reports_path, finance_category_budgets_path ].each do |path|
+          assert_select "[data-sidebar-menu]:not([hidden]) a[href=?]", path, count: 1
+        end
       end
     end
   end
