@@ -22,6 +22,7 @@ class Financial::PlannedTransaction < PlannedExpense
   validates :importance, inclusion: { in: IMPORTANCES }
   validates :position, numericality: { only_integer: true, greater_than: 0 }, uniqueness: { scope: :income_event_id }, if: :income_event_id?
   validate :plan_accepts_expectation_changes
+  validate :category_belongs_to_account
   validate :template_route_is_usable, if: :require_template_route
 
   scope :unassigned, -> { where(income_event_id: nil) }
@@ -142,7 +143,9 @@ class Financial::PlannedTransaction < PlannedExpense
     elsif !usable_template_account?(financial_account || financial_liability)
       errors.add(:base, "Choose an active source account")
     end
+  end
 
+  def category_belongs_to_account
     if category_id && category&.account_id != account_id
       errors.add(:category, "must belong to the current account")
     end

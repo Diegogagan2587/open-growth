@@ -210,6 +210,22 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_match(/must belong to the current account/, flash[:alert])
   end
 
+  test "rejects a planned transaction category from another household" do
+    plan = @plan.becomes(Financial::Plan)
+    other_account = Account.create!(name: "Other category household")
+    foreign_category = Category.create!(account: other_account, name: "Private category")
+    transaction = plan.planned_transactions.create!(account: @account, category: categories(:one),
+      description: "Planned purchase", amount: 10, status: "pending_to_pay")
+
+    patch finance_plan_planned_transaction_path(plan, transaction), params: {
+      editor: "1", planned_transaction: { category_id: foreign_category.id }
+    }
+
+    assert_response :unprocessable_entity
+    assert_equal categories(:one), transaction.reload.category
+    assert_match(/must belong to the current account/, response.body)
+  end
+
   test "shows route correction controls for an applied movement" do
     plan = @plan.becomes(Financial::Plan)
     source = Financial::Asset.create!(account: @account, name: "Edit source", account_type: "checking", status: "active", opening_balance: 100)
