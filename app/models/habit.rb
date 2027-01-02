@@ -38,6 +38,18 @@ class Habit < ApplicationRecord
     assignment&.skill
   end
 
+  def revise!(attributes:, effective_on:, weekdays:, skill:)
+    transaction do
+      update!(attributes)
+      if weekdays != schedule_on(effective_on)&.weekdays
+        schedule_versions.find_or_initialize_by(effective_on: effective_on).update!(weekdays: weekdays)
+      end
+      if skill&.id != skill_on(effective_on)&.id
+        skill_assignments.find_or_initialize_by(effective_on: effective_on).update!(skill: skill)
+      end
+    end
+  end
+
   def record_check_in!(on_date:, attributes:, exercise_sets: [])
     entry = check_ins.find_or_initialize_by(on_date: on_date)
     entry.transaction do
