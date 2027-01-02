@@ -210,6 +210,22 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_match(/must belong to the current account/, flash[:alert])
   end
 
+  test "rejects a planned transaction category from another household" do
+    plan = @plan.becomes(Financial::Plan)
+    other_account = Account.create!(name: "Other category household")
+    foreign_category = Category.create!(account: other_account, name: "Private category")
+    transaction = plan.planned_transactions.create!(account: @account, category: categories(:one),
+      description: "Planned purchase", amount: 10, status: "pending_to_pay")
+
+    patch finance_plan_planned_transaction_path(plan, transaction), params: {
+      editor: "1", planned_transaction: { category_id: foreign_category.id }
+    }
+
+    assert_response :unprocessable_entity
+    assert_equal categories(:one), transaction.reload.category
+    assert_match(/must belong to the current account/, response.body)
+  end
+
   test "shows route correction controls for an applied movement" do
     plan = @plan.becomes(Financial::Plan)
     source = Financial::Asset.create!(account: @account, name: "Edit source", account_type: "checking", status: "active", opening_balance: 100)
@@ -225,6 +241,7 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{finance_plan_planned_transaction_path(plan, transaction)}']" do
       assert_select "select[name='planned_transaction[source_selection]']"
       assert_select "select[name='planned_transaction[destination_selection]']"
+      assert_select "select[name='planned_transaction[category_id]']", count: 0
     end
   end
 
@@ -731,12 +748,43 @@ class Financial::PlansControllerTest < ActionDispatch::IntegrationTest
     get edit_finance_plan_planned_transaction_path(transaction.plan, transaction)
     assert_select "h1", text: "Edit expectation"
     patch finance_plan_planned_transaction_path(transaction.plan, transaction), params: {
-      editor: "1", planned_transaction: { description: "Keep this transaction draft", amount: "0" }
+      editor: "1", planned_transaction: { description: "Keep this transaction draft", amount: "0", category_id: categories(:two).id }
     }
     assert_response :unprocessable_entity
     assert_select "[role=alert][autofocus]", text: /Amount/
     assert_select "input[name='planned_transaction[description]'][value='Keep this transaction draft']"
+    assert_select "select[name='planned_transaction[category_id]'] option[selected][value='#{categories(:two).id}']"
     assert_not_equal "Keep this transaction draft", transaction.reload.description
+  end
+
+  test "edits the category of pending expenses and card charges without creating actual entries" do
+    plan = @plan.becomes(Financial::Plan)
+    asset = Financial::Asset.create!(account: @account, name: "Category checking", account_type: "checking", status: "active", opening_balance: 100)
+    card = Financial::Liability.create!(account: @account, name: "Category card", liability_type: "credit_card", status: "active")
+    foreign_category = Category.create!(account: Account.create!(name: "Unrelated household"), name: "Private option")
+    headers = { "Turbo-Frame" => "plan-editor" }
+
+    [ { financial_account: asset }, { financial_liability: card } ].each do |route|
+      transaction = plan.planned_transactions.create!(account: @account, category: categories(:one),
+        description: "Planned purchase", amount: 10, status: "pending_to_pay", **route)
+      get edit_finance_plan_planned_transaction_path(plan, transaction), headers: headers
+      assert_response :success
+      assert_select "turbo-frame#plan-editor select[name='planned_transaction[category_id]']" do
+        assert_select "option[selected][value='#{categories(:one).id}']"
+        assert_select "option[value='#{categories(:two).id}']"
+        assert_select "option[value='#{foreign_category.id}']", count: 0
+      end
+
+      assert_no_difference "Financial::Entry.count" do
+        patch finance_plan_planned_transaction_path(plan, transaction), headers: headers, params: {
+          editor: "1", planned_transaction: { category_id: categories(:two).id, source_selection: transaction.source_selection }
+        }
+        assert_response :see_other
+      end
+      assert_equal categories(:two), transaction.reload.category
+      assert_equal 10, transaction.amount
+      assert transaction.pending?
+    end
   end
 
   test "move selector shows the transaction's current plan by default" do
