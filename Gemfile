@@ -76,4 +76,4 @@ gem "redcarpet", "~> 3.6"
 gem "mission_control-jobs"
 
 # Ofitial OPen AI Gem
-gem "openai", "~> 1.8.1"
+gem "openai", "~> 1.21.0"
