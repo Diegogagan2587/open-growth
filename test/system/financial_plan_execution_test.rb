@@ -28,6 +28,32 @@ class FinancialPlanExecutionTest < ApplicationSystemTestCase
     assert_selector "section[aria-labelledby='planned-transactions-title'] tbody tr:first-child", text: "First payment"
   end
 
+  test "shows planned transactions as readable cards on a narrow screen" do
+    resize_browser_to(420, 900)
+    open_plan_as_user(order: "custom")
+
+    within "#planned-transactions" do
+      assert_selector "tbody tr", count: 2
+      assert_text "First payment"
+      assert_text "$25.00"
+      assert_text "Consumed"
+      assert_text "Left"
+      assert_text "Pending"
+      assert_operator page.evaluate_script("document.querySelector('#planned-transactions table').scrollWidth"), :<=, page.evaluate_script("document.querySelector('#planned-transactions table').clientWidth")
+      assert_operator page.evaluate_script("document.querySelector('#planned-transactions thead').getBoundingClientRect().width"), :<=, 1
+      assert_operator page.evaluate_script("document.querySelector('#planned-transactions tbody tr').getBoundingClientRect().width"), :<=, page.evaluate_script("document.querySelector('#planned-transactions section').clientWidth")
+      assert_equal "grid", page.evaluate_script("getComputedStyle(document.querySelector('#planned-transactions tbody tr')).display")
+      activate(find("button[aria-label='Move Second payment up']"))
+    end
+
+    assert_text "Payment priority updated"
+    assert_selector "#planned-transactions tbody tr:first-child", text: "Second payment"
+
+    resize_browser_to(1366, 900)
+    assert_selector "#planned-transactions thead th", text: "Transaction"
+    assert_equal "table-row", page.evaluate_script("getComputedStyle(document.querySelector('#planned-transactions tbody tr')).display")
+  end
+
   test "opens the actual entry from an applied planned transaction" do
     open_plan_as_user
 
@@ -40,6 +66,28 @@ class FinancialPlanExecutionTest < ApplicationSystemTestCase
       activate(find_link("View actual entry"))
     end
 
+    assert_selector "h1", text: "First payment"
+  end
+
+  test "keeps payment and reassignment controls within narrow transaction cards" do
+    @plan.update!(name: "A long plan name for the first half of the month")
+    resize_browser_to(420, 900)
+    open_plan_as_user
+
+    within "#planned-transactions tbody tr", text: "First payment" do
+      assert_field "Actual amount"
+      assert_selector "select[aria-label='Destination plan']"
+      assert_button "Move"
+      assert_operator page.evaluate_script("document.querySelector('#planned-transactions tbody tr').scrollWidth"), :<=, page.evaluate_script("document.querySelector('#planned-transactions tbody tr').clientWidth")
+      submit_editor("Apply")
+    end
+    assert_text "View actual entry"
+
+    within "#planned-transactions tbody tr", text: "First payment" do
+      assert_text "Applied"
+      assert_no_button "Apply"
+      activate(find_link("View actual entry"))
+    end
     assert_selector "h1", text: "First payment"
   end
 
