@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 
 gem "doorkeeper", "~> 6.0.0"
-gem "mcp", "~> 1.14"
+gem "mcp", "~> 1.15"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 8.1.4"
