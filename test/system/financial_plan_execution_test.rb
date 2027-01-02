@@ -69,6 +69,28 @@ class FinancialPlanExecutionTest < ApplicationSystemTestCase
     assert_selector "h1", text: "First payment"
   end
 
+  test "keeps payment and reassignment controls within narrow transaction cards" do
+    @plan.update!(name: "A long plan name for the first half of the month")
+    resize_browser_to(420, 900)
+    open_plan_as_user
+
+    within "#planned-transactions tbody tr", text: "First payment" do
+      assert_field "Actual amount"
+      assert_selector "select[aria-label='Destination plan']"
+      assert_button "Move"
+      assert_operator page.evaluate_script("document.querySelector('#planned-transactions tbody tr').scrollWidth"), :<=, page.evaluate_script("document.querySelector('#planned-transactions tbody tr').clientWidth")
+      submit_editor("Apply")
+    end
+    assert_text "View actual entry"
+
+    within "#planned-transactions tbody tr", text: "First payment" do
+      assert_text "Applied"
+      assert_no_button "Apply"
+      activate(find_link("View actual entry"))
+    end
+    assert_selector "h1", text: "First payment"
+  end
+
   test "reviews and confirms a template on a narrow plan screen" do
     card = Financial::Liability.create!(account: @account, name: "System credit card", liability_type: "credit_card", status: "active", opening_balance: 100)
     checking = Financial::Asset.for_account(@account).find_by!(name: "System checking")

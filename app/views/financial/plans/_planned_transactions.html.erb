@@ -87,8 +87,8 @@
             <td class="order-last col-span-2 min-w-0 space-y-2 border-t border-border pt-3 lg:table-cell lg:min-w-72 lg:border-0 lg:p-3">
               <% if transaction.execution_status == "pending" %>
                 <%= render Financial::InstallmentPaymentFormComponent.new(transaction: transaction) %>
-                <%= form_with url: move_finance_planned_transaction_path(transaction), method: :patch, class: "flex items-end gap-2" do %>
-                  <%= render Ui::SelectComponent.new(name: "target_plan_id", options: [ [ plan.name, plan.id ], [ "Unassigned", "" ] ] + other_plans.map { |candidate| [ candidate.name, candidate.id ] }, selected: transaction.income_event_id, css_class: "min-w-40") %>
+                <%= form_with url: move_finance_planned_transaction_path(transaction), method: :patch, class: "flex min-w-0 items-end gap-2" do %>
+                  <%= render Ui::SelectComponent.new(name: "target_plan_id", options: [ [ plan.name, plan.id ], [ "Unassigned", "" ] ] + other_plans.map { |candidate| [ candidate.name, candidate.id ] }, selected: transaction.income_event_id, aria_label: "Destination plan", css_class: "min-w-0 flex-1 lg:min-w-40") %>
                   <%= render Ui::ButtonComponent.new(label: "Move", type: "submit", variant: :outline, size: :sm) %>
                 <% end %>
                 <% if plan.accepts_planned_transactions? %>
