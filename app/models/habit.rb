@@ -38,6 +38,21 @@ class Habit < ApplicationRecord
     assignment&.skill
   end
 
+  def record_check_in!(on_date:, attributes:, exercise_sets: [])
+    entry = check_ins.find_or_initialize_by(on_date: on_date)
+    entry.transaction do
+      entry.update!(attributes)
+      if kind == "exercise"
+        entry.sets.destroy_all
+        exercise_sets.each_with_index do |set, index|
+          next if set[:reps].blank?
+          entry.sets.create!(position: index + 1, reps: set[:reps], weight: set[:weight].presence)
+        end
+      end
+    end
+    entry
+  end
+
   def completed_on?(date)
     entry = check_ins.loaded? ? check_ins.find { |item| item.on_date == date } : check_ins.find_by(on_date: date)
     entry&.complete? || false

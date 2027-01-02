@@ -58,6 +58,39 @@ class HabitsFlowTest < ActionDispatch::IntegrationTest
     assert_equal 0, skill.xp
   end
 
+  test "correcting an exercise check-in replaces sets for the same day" do
+    today = Time.find_zone!(@user.time_zone).today
+    habit = Habit.create!(account: @account, user: @user, name: "Squats", kind: "exercise", target_sets: 2, target_reps: 10, starts_on: today)
+    habit.schedule_versions.create!(effective_on: today, weekdays: (0..6).to_a)
+
+    assert_difference -> { habit.check_ins.count }, 1 do
+      post habit_check_ins_path(habit), params: { habit_check_in: { on_date: today, sets: [ { reps: 5, weight: 40 } ] } }
+      assert_redirected_to habit_path(habit)
+    end
+    entry = habit.check_ins.find_by!(on_date: today)
+
+    assert_no_difference -> { habit.check_ins.count } do
+      patch habit_check_in_path(habit, entry), params: { habit_check_in: { on_date: today, sets: [ { reps: 10, weight: 50 }, { reps: "", weight: "" }, { reps: 10, weight: "" } ] } }
+      assert_redirected_to habit_path(habit)
+    end
+    assert_equal [ [ 1, 10, 50 ], [ 3, 10, nil ] ], entry.sets.order(:position).pluck(:position, :reps, :weight)
+    assert entry.reload.complete?
+  end
+
+  test "invalid exercise correction preserves the previous check-in and its sets" do
+    today = Time.find_zone!(@user.time_zone).today
+    habit = Habit.create!(account: @account, user: @user, name: "Squats", kind: "exercise", target_sets: 2, target_reps: 10, starts_on: today)
+    habit.schedule_versions.create!(effective_on: today, weekdays: (0..6).to_a)
+    entry = habit.check_ins.create!(on_date: today, done: false)
+    entry.sets.create!(position: 1, reps: 10, weight: 40)
+
+    patch habit_check_in_path(habit, entry), params: { habit_check_in: { on_date: today, done: "1", sets: [ { reps: 12, weight: 50 }, { reps: -1 } ] } }
+    assert_redirected_to habit_path(habit)
+    assert_equal I18n.t("habits.invalid_check_in"), flash[:alert]
+    assert_not entry.reload.done?
+    assert_equal [ [ 1, 10, 40 ] ], entry.sets.pluck(:position, :reps, :weight)
+  end
+
   test "skill page renders earned XP from a simple habit" do
     today = Time.find_zone!(@user.time_zone).today
     skill = Habit::Skill.create!(account: @account, user: @user, name: "Focus")
