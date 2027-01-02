@@ -170,7 +170,7 @@ GEM
       net-smtp
     marcel (1.2.1)
     matrix (0.4.3)
-    mcp (1.14.0)
+    mcp (1.15.0)
       json_schemer (>= 2.4)
     mini_mime (1.1.5)
     minitest (6.1.0)
@@ -306,7 +306,7 @@ GEM
       rbs (>= 4.0.0)
       tsort
     redcarpet (3.6.1)
-    regexp_parser (2.14.0)
+    regexp_parser (2.14.2)
     reline (0.8.0)
       io-console (~> 0.9)
     rubocop (1.91.0)
@@ -345,7 +345,7 @@ GEM
       logger (~> 1.4)
       rubyzip (>= 1.2.2, < 4.0)
       websocket (~> 1.0)
-    simpleidn (0.3.0)
+    simpleidn (0.3.1)
     solid_cable (4.1.0)
       actioncable (>= 7.2)
       activejob (>= 7.2)
@@ -440,7 +440,7 @@ DEPENDENCIES
   importmap-rails
   jbuilder
   kamal
-  mcp (~> 1.14)
+  mcp (~> 1.15)
   mission_control-jobs
   openai (~> 1.21.0)
   pg (~> 1.7)
